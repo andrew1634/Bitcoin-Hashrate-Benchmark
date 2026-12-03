@@ -13,12 +13,17 @@ internal readonly record struct BenchmarkResult(long Hashes, TimeSpan Elapsed)
 
 internal static class HashRateBenchmark
 {
+    private const int HashReportInterval = 4_096;
+    private const int CancellationCheckInterval = 256;
+
     public static async Task<BenchmarkResult> RunAsync(
         TimeSpan duration,
         int threadCount,
         IProgress<BenchmarkProgress> progress,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(progress);
+
         if (duration != Timeout.InfiniteTimeSpan && duration <= TimeSpan.Zero)
         {
             throw new ArgumentOutOfRangeException(nameof(duration));
@@ -71,20 +76,26 @@ internal static class HashRateBenchmark
         Span<byte> header = stackalloc byte[80];
         Span<byte> firstHash = stackalloc byte[32];
         Span<byte> secondHash = stackalloc byte[32];
+        header.Clear();
         uint nonce = (uint)worker;
         long localHashes = 0;
 
-        while (!cancellationToken.IsCancellationRequested)
+        while (true)
         {
             BinaryPrimitives.WriteUInt32LittleEndian(header[76..], nonce++);
             SHA256.HashData(header, firstHash);
             SHA256.HashData(firstHash, secondHash);
             localHashes++;
 
-            if (localHashes == 4_096)
+            if (localHashes == HashReportInterval)
             {
                 addHashes(localHashes);
                 localHashes = 0;
+            }
+
+            if (localHashes % CancellationCheckInterval == 0 && cancellationToken.IsCancellationRequested)
+            {
+                break;
             }
         }
 

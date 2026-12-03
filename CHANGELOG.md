@@ -2,6 +2,17 @@
 
 Notable changes to Bitcoin Hashrate Benchmark are documented here.
 
+## [1.0.10] - Unstable Beta
+
+### Fixed
+
+- Initialized Windows CPU benchmark headers so each worker hashes the same deterministic input.
+
+### Performance
+
+- Reduced Windows CPU benchmark cancellation polling while keeping stop requests responsive.
+- Added validation for missing CPU benchmark progress reporters.
+
 ## [1.0.9] - Unstable Beta
 
 ### Browser updates
