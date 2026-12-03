@@ -73,7 +73,7 @@ internal sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "Bitcoin Hashrate Benchmark v1.0.9 UNSTABLE";
+        Text = "Bitcoin Hashrate Benchmark v1.0.11 Beta";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(620, 560);
         Size = new Size(860, 680);
@@ -136,7 +136,7 @@ internal sealed class MainForm : Form
         });
         heading.Controls.Add(new Label
         {
-            Text = "Local CPU/GPU and memory benchmark · Version 1.0.8 UNSTABLE",
+            Text = "Local CPU/GPU and memory benchmark · Version 1.0.11 Beta",
             Font = new Font("Segoe UI", 10),
             ForeColor = MutedColor,
             AutoSize = true,
@@ -144,7 +144,7 @@ internal sealed class MainForm : Form
         });
         heading.Controls.Add(new Label
         {
-            Text = "UNSTABLE BETA: GPU and memory tests may be inaccurate; stop if your device gets hot or sluggish.",
+            Text = "BETA: GPU and memory tests may be inaccurate; stop if your device gets hot or sluggish.",
             Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
             ForeColor = Color.FromArgb(150, 70, 0),
             AutoSize = true,

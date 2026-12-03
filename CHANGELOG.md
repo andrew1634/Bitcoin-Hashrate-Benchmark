@@ -2,6 +2,12 @@
 
 Notable changes to Bitcoin Hashrate Benchmark are documented here.
 
+## [1.0.11] - Beta
+
+### Changed
+
+- Updated current app and release branding to beta while retaining experimental-feature warnings.
+
 ## [1.0.10] - Unstable Beta
 
 ### Fixed
