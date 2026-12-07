@@ -2,11 +2,16 @@
 
 Notable changes to Bitcoin Hashrate Benchmark are documented here.
 
-## [1.0.11] - Beta
+## [1.1.0] - Stable
+
+### Added
+
+- Personal-best markers for recent runs with matching benchmark settings.
+- One-click copy of the latest result summary in the browser and Windows app; copying stays local and does not publish the result.
 
 ### Changed
 
-- Updated current app and release branding to beta while retaining experimental-feature warnings.
+- Promoted the release to stable and removed the pre-release designation. GPU and memory safety/experimental warnings remain.
 
 ## [1.0.10] - Unstable Beta
 

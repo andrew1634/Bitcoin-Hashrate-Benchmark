@@ -21,6 +21,7 @@ internal sealed class MainForm : Form
     private readonly Button startButton = new();
     private readonly Button clearHistoryButton = new();
     private readonly Button exportHistoryButton = new();
+    private readonly Button copyHistoryButton = new();
     private readonly Button submitLeaderboardButton = new();
     private readonly Button refreshLeaderboardButton = new();
     private readonly TextBox leaderboardUrlBox = new();
@@ -73,7 +74,7 @@ internal sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "Bitcoin Hashrate Benchmark v1.0.11 Beta";
+        Text = "Bitcoin Hashrate Benchmark v1.1.0";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(620, 560);
         Size = new Size(860, 680);
@@ -136,7 +137,7 @@ internal sealed class MainForm : Form
         });
         heading.Controls.Add(new Label
         {
-            Text = "Local CPU/GPU and memory benchmark · Version 1.0.11 Beta",
+            Text = "Local CPU/GPU and memory benchmark · Version 1.1.0",
             Font = new Font("Segoe UI", 10),
             ForeColor = MutedColor,
             AutoSize = true,
@@ -144,7 +145,7 @@ internal sealed class MainForm : Form
         });
         heading.Controls.Add(new Label
         {
-            Text = "BETA: GPU and memory tests may be inaccurate; stop if your device gets hot or sluggish.",
+            Text = "SAFETY NOTE: GPU and memory tests may be inaccurate; stop if your device gets hot or sluggish.",
             Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
             ForeColor = Color.FromArgb(150, 70, 0),
             AutoSize = true,
@@ -256,11 +257,12 @@ internal sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             Padding = new Padding(24),
-            ColumnCount = 3,
+            ColumnCount = 4,
             RowCount = 4,
             BackColor = BackgroundColor
         };
         historyLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        historyLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145));
         historyLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
         historyLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
         historyLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
@@ -287,26 +289,33 @@ internal sealed class MainForm : Form
         exportHistoryButton.UseVisualStyleBackColor = true;
         exportHistoryButton.FlatStyle = FlatStyle.Standard;
         exportHistoryButton.Click += (_, _) => ExportHistoryCsv();
-        historyLayout.Controls.Add(exportHistoryButton, 1, 0);
-        historyLayout.Controls.Add(clearHistoryButton, 2, 0);
+        copyHistoryButton.Text = "Copy latest";
+        copyHistoryButton.Enabled = false;
+        copyHistoryButton.Dock = DockStyle.Fill;
+        copyHistoryButton.UseVisualStyleBackColor = true;
+        copyHistoryButton.FlatStyle = FlatStyle.Standard;
+        copyHistoryButton.Click += (_, _) => CopyLatestRunSummary();
+        historyLayout.Controls.Add(copyHistoryButton, 1, 0);
+        historyLayout.Controls.Add(exportHistoryButton, 2, 0);
+        historyLayout.Controls.Add(clearHistoryButton, 3, 0);
         historyList.Dock = DockStyle.Fill;
         historyList.BackColor = PanelColor;
         historyList.ForeColor = Color.Black;
         historyList.BorderStyle = BorderStyle.FixedSingle;
         historyList.HorizontalScrollbar = true;
         historyLayout.Controls.Add(historyList, 0, 1);
-        historyLayout.SetColumnSpan(historyList, 3);
+        historyLayout.SetColumnSpan(historyList, 4);
         historyStatusLabel.Text = "Saved locally on this PC.";
         historyStatusLabel.ForeColor = MutedColor;
         historyStatusLabel.Dock = DockStyle.Fill;
         historyStatusLabel.TextAlign = ContentAlignment.MiddleLeft;
         historyLayout.Controls.Add(historyStatusLabel, 0, 2);
-        historyLayout.SetColumnSpan(historyStatusLabel, 3);
+        historyLayout.SetColumnSpan(historyStatusLabel, 4);
         historyComparisonLabel.ForeColor = MutedColor;
         historyComparisonLabel.Dock = DockStyle.Fill;
         historyComparisonLabel.TextAlign = ContentAlignment.MiddleLeft;
         historyLayout.Controls.Add(historyComparisonLabel, 0, 3);
-        historyLayout.SetColumnSpan(historyComparisonLabel, 3);
+        historyLayout.SetColumnSpan(historyComparisonLabel, 4);
         tabs.TabPages.Add(benchmarkPage);
         tabs.TabPages.Add(historyPage);
 
@@ -832,7 +841,7 @@ internal sealed class MainForm : Form
             statusLabel.Text = stoppedByUser
                 ? "Benchmark stopped and saved."
                 : "Benchmark complete.";
-            SaveHistory(new BenchmarkHistoryEntry(
+            var isPersonalBest = SaveHistory(new BenchmarkHistoryEntry(
                 DateTimeOffset.Now,
                 latestThreadCount,
                 result.Hashes,
@@ -846,6 +855,10 @@ internal sealed class MainForm : Form
                         : (int)latencyWorkingSetBox.Value
                     : null
             });
+            if (isPersonalBest)
+            {
+                statusLabel.Text = "Personal best! Your latest score leads its matching benchmark settings.";
+            }
             if ((!stoppedByUser || infiniteRun) && !useMemory)
             {
                 latestResult = result;
@@ -1132,17 +1145,60 @@ internal sealed class MainForm : Form
             _ => "Unknown"
         };
 
-    private void SaveHistory(BenchmarkHistoryEntry entry)
+    private bool SaveHistory(BenchmarkHistoryEntry entry)
     {
         try
         {
-            RenderHistory(historyStore.Add(entry));
-            historyStatusLabel.Text = "Run saved locally.";
+            var history = historyStore.Add(entry);
+            RenderHistory(history);
+            var isPersonalBest = IsPersonalBest(history, 0);
+            historyStatusLabel.Text = isPersonalBest
+                ? "Personal best! Run saved locally."
+                : "Run saved locally.";
+            return isPersonalBest;
         }
         catch (Exception exception) when (
             exception is InvalidDataException or IOException or UnauthorizedAccessException or JsonException)
         {
             historyStatusLabel.Text = $"Could not save history: {exception.Message}";
+            return false;
+        }
+    }
+
+    private void CopyLatestRunSummary()
+    {
+        try
+        {
+            var latest = historyStore.Load().FirstOrDefault();
+            if (latest is null)
+            {
+                historyStatusLabel.Text = "There are no runs to copy.";
+                return;
+            }
+
+            var (score, scoreUnit, workUnit, _) = GetHistoryScore(latest);
+            var benchmark = latest.BenchmarkType.ToUpperInvariant();
+            var configuration = latest.BenchmarkType switch
+            {
+                "cpu" => $"{latest.ThreadCount} threads",
+                "memory" when latest.WorkingSetMiB.HasValue => $"{latest.WorkingSetMiB} MiB working set",
+                _ => latest.Backend
+            };
+            var summary = string.Join(
+                Environment.NewLine,
+                "Bitcoin Hashrate Benchmark",
+                $"{benchmark} · {latest.Backend} · {configuration}",
+                $"{FormatMetric(score, scoreUnit)} · {latest.Hashes:N0} {workUnit}",
+                $"{latest.ElapsedSeconds:F1} seconds · {latest.CompletedAt.LocalDateTime:g}",
+                "Copied locally; nothing was published.");
+            Clipboard.SetText(summary);
+            historyStatusLabel.Text = "Latest run copied to clipboard; nothing was published.";
+        }
+        catch (Exception exception) when (
+            exception is InvalidDataException or IOException or UnauthorizedAccessException or JsonException
+                or System.Runtime.InteropServices.ExternalException or ThreadStateException)
+        {
+            historyStatusLabel.Text = $"Could not copy latest run: {exception.Message}";
         }
     }
 
@@ -1228,9 +1284,11 @@ internal sealed class MainForm : Form
         var history = entries.ToList();
         historyList.BeginUpdate();
         historyList.Items.Clear();
-        foreach (var entry in history)
+        for (var index = 0; index < history.Count; index++)
         {
+            var entry = history[index];
             var benchmarkType = entry.BenchmarkType.ToUpperInvariant();
+            var personalBest = IsPersonalBest(history, index) ? " | PERSONAL BEST" : string.Empty;
             if (entry.BenchmarkType == "memory")
             {
                 var rate = entry.HashesPerSecond;
@@ -1239,7 +1297,7 @@ internal sealed class MainForm : Form
                     : $"{(rate > 0 ? 1_000_000_000 / rate : 0):F2} ns/access";
                 historyList.Items.Add(
                     $"{entry.CompletedAt.LocalDateTime:g} | MEMORY · {entry.Backend} | "
-                    + $"{entry.ElapsedSeconds:F1} s | {memoryResult}");
+                    + $"{entry.ElapsedSeconds:F1} s | {memoryResult}{personalBest}");
             }
             else
             {
@@ -1249,24 +1307,53 @@ internal sealed class MainForm : Form
                 historyList.Items.Add(
                     $"{entry.CompletedAt.LocalDateTime:g} | {benchmarkType} · {entry.Backend} | "
                     + $"{entry.ElapsedSeconds:F1} s | {benchmarkDetails} | {entry.Hashes:N0} hashes | "
-                    + $"{FormatRate(entry.HashesPerSecond)}");
+                    + $"{FormatRate(entry.HashesPerSecond)}{personalBest}");
             }
         }
         historyList.EndUpdate();
         clearHistoryButton.Enabled = historyList.Items.Count > 0;
+        copyHistoryButton.Enabled = historyList.Items.Count > 0;
         historyComparisonLabel.Text = CompareRecentRuns(history);
     }
+
+    private static bool IsPersonalBest(IReadOnlyList<BenchmarkHistoryEntry> history, int index)
+    {
+        var entry = history[index];
+        var (score, _, _, higherIsBetter) = GetHistoryScore(entry);
+        for (var otherIndex = 0; otherIndex < history.Count; otherIndex++)
+        {
+            if (otherIndex == index || !AreCompatibleRuns(entry, history[otherIndex]))
+            {
+                continue;
+            }
+
+            var (otherScore, _, _, _) = GetHistoryScore(history[otherIndex]);
+            if (higherIsBetter
+                    ? otherScore > score || (otherScore == score && otherIndex < index)
+                    : otherScore < score || (otherScore == score && otherIndex < index))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool AreCompatibleRuns(BenchmarkHistoryEntry first, BenchmarkHistoryEntry second) =>
+        first.BenchmarkType == second.BenchmarkType
+        && first.Backend == second.Backend
+        && (first.BenchmarkType != "cpu" || first.ThreadCount == second.ThreadCount)
+        && (first.BenchmarkType != "memory" || first.WorkingSetMiB == second.WorkingSetMiB);
+
+    private static string FormatMetric(double score, string unit) =>
+        unit == "H/s" ? FormatRate(score) : $"{score:F2} {unit}";
 
     private string CompareRecentRuns(IReadOnlyList<BenchmarkHistoryEntry> history)
     {
         if (history.Count < 2) return "Comparison: complete another compatible run to compare scores.";
 
         var latest = history[0];
-        var previous = history.Skip(1).FirstOrDefault(entry =>
-            entry.BenchmarkType == latest.BenchmarkType
-            && entry.Backend == latest.Backend
-            && (latest.BenchmarkType != "cpu" || entry.ThreadCount == latest.ThreadCount)
-            && (latest.BenchmarkType != "memory" || entry.WorkingSetMiB == latest.WorkingSetMiB));
+        var previous = history.Skip(1).FirstOrDefault(entry => AreCompatibleRuns(latest, entry));
         if (previous is null) return "Comparison: no recent run with a matching benchmark configuration.";
 
         var (latestScore, unit, _, higherIsBetter) = GetHistoryScore(latest);

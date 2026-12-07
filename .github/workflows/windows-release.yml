@@ -1,4 +1,4 @@
-name: Windows beta release
+name: Windows release
 
 on:
   push:
@@ -64,12 +64,12 @@ jobs:
           merge-multiple: true
       - name: Add standalone browser app
         run: cp ChromebookHashrateBenchmark/index.html release-assets/index.html
-      - name: Create beta pre-release
+      - name: Create stable release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" release-assets/* \
-            --title "Bitcoin Hashrate Benchmark $GITHUB_REF_NAME beta" \
-            --prerelease \
+            --title "Bitcoin Hashrate Benchmark $GITHUB_REF_NAME" \
+            --latest \
             --verify-tag \
-            --notes "BETA v1.0.11: Uses beta branding for the current app and release while retaining experimental-feature warnings. Includes Windows x64 and ARM64 builds plus the standalone browser app. The Windows CPU benchmark initializes its input header consistently and reduces cancellation polling overhead. Browser memory runs and Windows RAM runs stay local and are not submitted to the leaderboard. GPU benchmarking remains experimental and requires compatible hardware and drivers. Stop if your device gets hot or sluggish. CPU and GPU leaderboard scores are separate; all public results are unverified."
+            --notes "Stable v1.1.0: Adds personal-best markers for matching recent benchmark configurations and one-click copying of a local result summary. Includes Windows x64 and ARM64 builds plus the standalone browser app. The Windows CPU benchmark initializes its input header consistently and reduces cancellation polling overhead. Browser memory runs and Windows RAM runs stay local and are not submitted to the leaderboard. GPU benchmarking remains experimental and requires compatible hardware and drivers. Stop if your device gets hot or sluggish. CPU and GPU leaderboard scores are separate; all public results are unverified."

@@ -1,8 +1,8 @@
 # Bitcoin Hashrate Benchmark
 
-**Browser and Windows desktop beta v1.0.11**
+**Browser and Windows desktop v1.1.0**
 
-> **BETA WARNING:** Long-running tests can create sustained device load and heat; stop if your device gets hot or sluggish. Windows GPU benchmarking is experimental. All public scores are unverified.
+> **DEVICE SAFETY:** Long-running tests can create sustained device load and heat; stop if your device gets hot or sluggish. Windows GPU benchmarking is experimental. All public scores are unverified.
 
 > **Created by Andrew Miller** — building cross-platform apps and learning through hands-on projects.
 >
@@ -12,7 +12,7 @@
 
 A local benchmark for comparing how devices perform SHA-256 double hashing. The Windows desktop app and standalone browser version are for learning and performance testing only. The Windows app can be published for x64 and ARM64; the browser version can run on compatible Windows, Android, and iOS browsers, including on ARM32 and ARM64 devices.
 
-Version 1.0.11 is a beta. Runs can continue until stopped manually. Use logical processors reported by the operating system or browser; Hyper-Threading is available only when the device and platform expose it. The Windows CPU benchmark initializes its input header consistently and checks for cancellation in small batches to reduce loop overhead while keeping stop requests responsive. Both apps include timed RAM bandwidth and memory-latency tests; browser memory tests require developer unlock. Memory results stay local and do not appear on the CPU/GPU leaderboard.
+Version 1.1.0 is a stable release. Runs can continue until stopped manually. Use logical processors reported by the operating system or browser; Hyper-Threading is available only when the device and platform expose it. The Windows CPU benchmark initializes its input header consistently and checks for cancellation in small batches to reduce loop overhead while keeping stop requests responsive. Recent runs mark personal bests among matching saved configurations and can be copied as a local summary without publishing them. Both apps include timed RAM bandwidth and memory-latency tests; browser memory tests require developer unlock. Memory results stay local and do not appear on the CPU/GPU leaderboard.
 
 ## What this measures
 
@@ -57,7 +57,7 @@ Install the .NET 10 SDK, then from this repository run:
 dotnet run --project .\BitcoinHashrateBenchmark\BitcoinHashrateBenchmark.csproj
 ```
 
-The desktop app saves the last 10 runs to `%LOCALAPPDATA%\BitcoinHashrateBenchmark\history.json` and preferences to `%LOCALAPPDATA%\BitcoinHashrateBenchmark\settings.json`. Use **Export CSV** in recent runs to download history, and compare the latest result with the nearest compatible prior run. The two memory tests each accept an 8–256 MiB working-set setting in 8 MiB increments; bandwidth allocates two buffers of the selected size, while latency allocates a pointer chain and setup array of that size. Memory results are only stored locally.
+The desktop app saves the last 10 runs to `%LOCALAPPDATA%\BitcoinHashrateBenchmark\history.json` and preferences to `%LOCALAPPDATA%\BitcoinHashrateBenchmark\settings.json`. Use **Copy latest** to copy a result summary locally, **Export CSV** to download history, or compare the latest result with the nearest compatible prior run. A personal-best marker compares only saved runs with matching benchmark settings. The two memory tests each accept an 8–256 MiB working-set setting in 8 MiB increments; bandwidth allocates two buffers of the selected size, while latency allocates a pointer chain and setup array of that size. Memory results are only stored locally.
 
 To publish a self-contained, single-file Windows x64 app:
 

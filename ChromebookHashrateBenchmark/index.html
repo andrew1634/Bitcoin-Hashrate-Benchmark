@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Browser Hashrate Benchmark v1.0.11 Beta</title>
+  <title>Browser Hashrate Benchmark v1.1.0</title>
   <style>
     :root {
       color-scheme: light;
@@ -74,7 +74,7 @@
     }
 
     .hero { margin-bottom: 22px; }
-    .beta-notice {
+    .safety-notice {
       margin: 0 0 24px;
       padding: 16px 18px;
       border: 1px solid rgb(251 191 36 / 40%);
@@ -83,13 +83,13 @@
       color: #684500;
     }
 
-    .beta-notice strong {
+    .safety-notice strong {
       display: block;
       margin-bottom: 5px;
       letter-spacing: 0.06em;
     }
 
-    .beta-notice p { margin: 0; color: #684500; }
+    .safety-notice p { margin: 0; color: #684500; }
 
     h1 {
       margin: 0 0 14px;
@@ -268,6 +268,16 @@
 
     .history-details, #history-status { color: #64748b; }
     #history-status { min-height: 1.5em; margin: 12px 0 0; font-size: 0.85rem; }
+    .history-badge {
+      align-self: flex-start;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--user-accent) 14%, white);
+      color: var(--user-accent-strong);
+      font-size: 0.72rem;
+      font-weight: 750;
+      letter-spacing: 0.04em;
+    }
     .leaderboard-card .section-heading { margin-bottom: 12px; }
     .leaderboard-card .section-heading button,
     .leaderboard-actions button { width: auto; min-height: 38px; }
@@ -416,12 +426,12 @@
       background: #fff;
       color: #475569;
     }
-    :root[data-theme="light"] .beta-notice {
+    :root[data-theme="light"] .safety-notice {
       border-color: #e1ca91;
       background: #fff5dc;
       color: #684500;
     }
-    :root[data-theme="light"] .beta-notice p { color: #684500; }
+    :root[data-theme="light"] .safety-notice p { color: #684500; }
     :root[data-theme="light"] p { color: #475569; }
     :root[data-theme="light"] .card {
       border-color: #cbd4da;
@@ -532,8 +542,8 @@
       <span class="local-pill">LOCAL TEST</span>
     </header>
 
-    <aside class="beta-notice" role="note" aria-label="Beta warning">
-      <strong>BETA WARNING · v1.0.11</strong>
+    <aside class="safety-notice" role="note" aria-label="Device safety warning">
+      <strong>DEVICE SAFETY</strong>
       <p>
         Runs stay on this device. Optional browser memory tests require developer access;
         stop any test if your device gets hot or sluggish.
@@ -675,6 +685,7 @@
     <section class="card history-card" aria-labelledby="history-heading">
       <div class="section-heading">
         <h2 id="history-heading">Recent runs</h2>
+        <button id="copy-history" type="button" disabled>Copy latest</button>
         <button id="export-history" type="button">Export CSV</button>
         <button id="clear-history" type="button">Clear history</button>
       </div>
@@ -736,7 +747,7 @@
       Browser and Windows test backends differ, so their results are not directly comparable. Use only on a
       device you are allowed to test, and stop if it gets too warm or sluggish.
     </p>
-    <p class="note">Idea: Andrew Miller. AI coding: Copilot Fusion. BETA release v1.0.11.</p>
+    <p class="note">Idea: Andrew Miller. AI coding: Copilot Fusion. Version 1.1.0.</p>
   </main>
 
   <script>
@@ -898,6 +909,7 @@
     const historyList = document.querySelector("#history-list");
     const historyStatus = document.querySelector("#history-status");
     const historyComparison = document.querySelector("#history-comparison");
+    const copyHistoryButton = document.querySelector("#copy-history");
     const exportHistoryButton = document.querySelector("#export-history");
     const clearHistoryButton = document.querySelector("#clear-history");
     const leaderboardModel = document.querySelector("#leaderboard-model");
@@ -1309,7 +1321,8 @@
 
     function renderHistory(entries) {
       historyList.replaceChildren();
-      for (const entry of entries) {
+      for (let index = 0; index < entries.length; index++) {
+        const entry = entries[index];
         const item = document.createElement("li");
         item.className = "history-item";
 
@@ -1327,20 +1340,44 @@
           + `${entry.hashes.toLocaleString()} ${metric.workUnit} · ${formatMetric(metric.score, metric.scoreUnit)}`;
 
         item.append(completedAt, details);
+        if (isPersonalBestEntry(entries, index)) {
+          const badge = document.createElement("span");
+          badge.className = "history-badge";
+          badge.textContent = "PERSONAL BEST";
+          item.append(badge);
+        }
         historyList.append(item);
       }
       clearHistoryButton.disabled = entries.length === 0;
+      copyHistoryButton.disabled = entries.length === 0;
       historyComparison.textContent = compareRecentRuns(entries);
+    }
+
+    function areCompatibleRuns(first, second) {
+      const firstType = first.benchmarkType ?? "cpu";
+      const secondType = second.benchmarkType ?? "cpu";
+      return firstType === secondType
+        && (first.backend ?? "browser-webcrypto") === (second.backend ?? "browser-webcrypto")
+        && (firstType !== "cpu" || first.threadCount === second.threadCount)
+        && (firstType !== "memory" || first.workingSetMiB === second.workingSetMiB);
+    }
+
+    function isPersonalBestEntry(entries, index) {
+      const entry = entries[index];
+      const metric = getHistoryMetric(entry);
+      return !entries.some((other, otherIndex) => {
+        if (otherIndex === index || !areCompatibleRuns(entry, other)) return false;
+        const otherMetric = getHistoryMetric(other);
+        return metric.higherIsBetter
+          ? otherMetric.score > metric.score || (otherMetric.score === metric.score && otherIndex < index)
+          : otherMetric.score < metric.score || (otherMetric.score === metric.score && otherIndex < index);
+      });
     }
 
     function compareRecentRuns(entries) {
       if (entries.length < 2) return "Comparison: complete another compatible run to compare scores.";
       const latest = entries[0];
-      const previous = entries.slice(1).find((entry) =>
-        (entry.benchmarkType ?? "cpu") === (latest.benchmarkType ?? "cpu")
-        && (entry.backend ?? "browser-webcrypto") === (latest.backend ?? "browser-webcrypto")
-        && (latest.benchmarkType !== "cpu" || entry.threadCount === latest.threadCount)
-        && (latest.benchmarkType !== "memory" || entry.workingSetMiB === latest.workingSetMiB));
+      const previous = entries.slice(1).find((entry) => areCompatibleRuns(latest, entry));
       if (!previous) return "Comparison: no recent run with a matching benchmark configuration.";
 
       const latestMetric = getHistoryMetric(latest);
@@ -1441,9 +1478,47 @@
         const recentEntries = entries.slice(0, historyLimit);
         globalThis.localStorage.setItem(historyKey, JSON.stringify(recentEntries));
         renderHistory(recentEntries);
-        historyStatus.textContent = "Run saved in this browser.";
+        const isPersonalBest = isPersonalBestEntry(recentEntries, 0);
+        historyStatus.textContent = isPersonalBest
+          ? "Personal best among compatible recent runs! Saved in this browser."
+          : "Run saved in this browser.";
+        return isPersonalBest;
       } catch (error) {
         historyStatus.textContent = `Could not save history: ${error instanceof Error ? error.message : String(error)}`;
+        return false;
+      }
+    }
+
+    async function copyLatestHistory() {
+      try {
+        const latest = readHistory()[0];
+        if (!latest) {
+          historyStatus.textContent = "There are no runs to copy.";
+          return;
+        }
+        if (!navigator.clipboard?.writeText) {
+          throw new Error("Clipboard access is unavailable. Use a secure browser context and try again.");
+        }
+
+        const benchmarkType = latest.benchmarkType ?? "cpu";
+        const backend = latest.backend ?? "browser-webcrypto";
+        const metric = getHistoryMetric(latest);
+        const configuration = benchmarkType === "cpu"
+          ? `${latest.threadCount} workers`
+          : latest.workingSetMiB
+            ? `${latest.workingSetMiB} MiB working set`
+            : backend;
+        const summary = [
+          "Bitcoin Hashrate Benchmark",
+          `${benchmarkType.toUpperCase()} · ${backend} · ${configuration}`,
+          `${formatMetric(metric.score, metric.scoreUnit)} · ${latest.hashes.toLocaleString()} ${metric.workUnit}`,
+          `${latest.elapsedSeconds.toFixed(1)} seconds · ${new Date(latest.completedAt).toLocaleString()}`,
+          "Copied locally; nothing was published."
+        ].join("\n");
+        await navigator.clipboard.writeText(summary);
+        historyStatus.textContent = "Latest run copied to clipboard; nothing was published.";
+      } catch (error) {
+        historyStatus.textContent = `Could not copy latest run: ${error instanceof Error ? error.message : String(error)}`;
       }
     }
 
@@ -1640,7 +1715,7 @@
           ...(memoryMode ? { workingSetMiB } : {})
         };
         const hasResult = completedRun.elapsedSeconds > 0 && completedRun.hashes > 0;
-        if (hasResult) saveHistory(completedRun);
+        const isPersonalBest = hasResult && saveHistory(completedRun);
         const runCanBeSubmitted = completedRun.elapsedSeconds >= 1 && completedRun.elapsedSeconds <= 604_800;
         latestRun = benchmarkType === "cpu" && (!stoppedByUser || infiniteRun) && runCanBeSubmitted
           ? completedRun
@@ -1655,6 +1730,9 @@
         }
         if (!memoryMode && (!stoppedByUser || infiniteRun) && !runCanBeSubmitted) {
           status.textContent = "Run saved locally; public submissions support runs from 1 second to 7 days.";
+        }
+        if (isPersonalBest) {
+          status.textContent = `Personal best among compatible recent runs!${runCanBeSubmitted ? "" : " Saved locally; this run is outside leaderboard duration limits."}`;
         }
         completedSuccessfully = true;
       } catch (error) {
@@ -1718,6 +1796,7 @@
     memoryBandwidthWorkingSetInput.addEventListener("change", saveCustomization);
     memoryLatencyWorkingSetInput.addEventListener("change", saveCustomization);
     clearHistoryButton.addEventListener("click", clearHistory);
+    copyHistoryButton.addEventListener("click", copyLatestHistory);
     exportHistoryButton.addEventListener("click", exportHistory);
     refreshLeaderboardButton.addEventListener("click", refreshLeaderboard);
     submitResultButton.addEventListener("click", submitLatestRun);
