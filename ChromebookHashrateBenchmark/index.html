@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>HashBench v1.1.0</title>
+  <title>HashBench v1.1.0-1</title>
   <style>
     :root {
       color-scheme: light;
@@ -14,6 +14,13 @@
       font-synthesis: none;
       --user-accent: #287a50;
       --user-accent-strong: #206541;
+      --field-bg: #fff;
+      --field-text: #1d2933;
+      --field-border: #aebac2;
+      --field-placeholder: #64748b;
+      --tab-bg: #fff;
+      --tab-text: #475569;
+      --tab-border: #cbd4da;
     }
 
     body {
@@ -34,6 +41,37 @@
     .topline, .section-heading { justify-content: space-between; }
     .topline { margin-bottom: 24px; }
     .brand { gap: 12px; }
+
+    .app-tabs {
+      display: flex;
+      gap: 8px;
+      margin: 0 0 22px;
+      overflow-x: auto;
+      padding: 3px 2px 6px;
+      border-bottom: 1px solid var(--tab-border);
+    }
+
+    .app-tab {
+      flex: 0 0 auto;
+      width: auto;
+      min-height: 40px;
+      padding: 8px 14px;
+      border: 1px solid var(--tab-border);
+      background: var(--tab-bg);
+      color: var(--tab-text);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .app-tab[aria-selected="true"] {
+      border-color: var(--user-accent-strong);
+      background: var(--user-accent);
+      color: #fff;
+    }
+
+    :root[data-theme] .app-tab:not([aria-selected="true"]) { color: var(--tab-text); }
+    .app-tab:focus-visible { outline-offset: 1px; }
+    .tab-panel[hidden] { display: none; }
 
     .brand-mark {
       display: grid;
@@ -299,10 +337,10 @@
       width: 100%;
       min-height: 44px;
       padding: 10px 12px;
-      border: 1px solid #aebac2;
+      border: 1px solid var(--field-border);
       border-radius: 6px;
-      background: #fff;
-      color: #1d2933;
+      background: var(--field-bg);
+      color: var(--field-text);
       font: inherit;
     }
 
@@ -318,10 +356,10 @@
       width: auto;
       min-height: 38px;
       padding: 7px 10px;
-      border: 1px solid #aebac2;
+      border: 1px solid var(--field-border);
       border-radius: 6px;
-      background: #fff;
-      color: #1d2933;
+      background: var(--field-bg);
+      color: var(--field-text);
       font: inherit;
     }
 
@@ -355,10 +393,10 @@
       width: 100%;
       min-height: 44px;
       padding: 9px 12px;
-      border: 1px solid #aebac2;
+      border: 1px solid var(--field-border);
       border-radius: 6px;
-      background: #fff;
-      color: #1d2933;
+      background: var(--field-bg);
+      color: var(--field-text);
       font: inherit;
     }
 
@@ -444,15 +482,14 @@
       background: #fff;
       box-shadow: none;
     }
-    :root[data-theme="light"] select,
     :root[data-theme="light"] .leaderboard-options input,
     :root[data-theme="light"] .leaderboard-options select,
     :root[data-theme="light"] .leaderboard-actions select,
     :root[data-theme="light"] .developer-settings input,
     :root[data-theme="light"] .developer-settings select {
-      border-color: #aebac2;
-      background: #fff;
-      color: #1d2933;
+      border-color: var(--field-border);
+      background: var(--field-bg);
+      color: var(--field-text);
     }
     :root[data-theme="light"] .metric {
       border-color: #d5dde2;
@@ -489,6 +526,13 @@
       color-scheme: dark;
       background: #111820;
       color: #edf2f5;
+      --field-bg: #202b34;
+      --field-text: #edf2f5;
+      --field-border: #47545e;
+      --field-placeholder: #aebbc4;
+      --tab-bg: #1a252e;
+      --tab-text: #c0cbd2;
+      --tab-border: #35434d;
     }
 
     :root[data-theme="dark"] body { background: #111820; }
@@ -499,9 +543,9 @@
     :root[data-theme="dark"] .leaderboard-actions select,
     :root[data-theme="dark"] .developer-settings input,
     :root[data-theme="dark"] .developer-settings select {
-      border-color: #47545e;
-      background: #202b34;
-      color: #edf2f5;
+      border-color: var(--field-border);
+      background: var(--field-bg);
+      color: var(--field-text);
     }
 
     :root[data-theme="dark"] .card,
@@ -537,6 +581,24 @@
     :root[data-theme="dark"] .leaderboard-detail { color: #aebbc4; }
 
     :root[data-theme="dark"] .developer-settings button:not(.title-settings-trigger) { color: #fff; }
+
+    :root[data-theme] input:not([type="color"]),
+    :root[data-theme] select,
+    :root[data-theme] textarea {
+      border-color: var(--field-border);
+      background-color: var(--field-bg);
+      color: var(--field-text);
+    }
+
+    :root[data-theme] input::placeholder,
+    :root[data-theme] textarea::placeholder { color: var(--field-placeholder); opacity: 1; }
+
+    :root[data-theme] input:focus-visible,
+    :root[data-theme] select:focus-visible,
+    :root[data-theme] textarea:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--user-accent) 48%, transparent);
+      outline-offset: 1px;
+    }
   </style>
 </head>
 <body>
@@ -549,61 +611,14 @@
       <span class="local-pill">BROWSER APP</span>
     </header>
 
-    <aside class="safety-notice" role="note" aria-label="Device safety warning">
-      <strong>DEVICE SAFETY</strong>
-      <p>
-        Runs stay on this device unless you explicitly submit a result. GPU hashing can heat or drain
-        mobile devices quickly; stop if your device gets hot or sluggish.
-      </p>
-    </aside>
-
-    <section class="hero">
-      <h1>
-        <button id="title-settings-trigger" class="title-settings-trigger" type="button"
-          aria-haspopup="dialog" aria-controls="developer-settings-dialog"
-          aria-label="HashBench. Open developer settings"
-          title="Open developer settings">
-          Hash<span>Bench</span>
-        </button>
-      </h1>
-      <p>
-        Compare CPU or WebGPU SHA-256 double-hash performance, or unlock experimental browser memory tests.
-        This is a local benchmark only — it does not mine, connect to a pool, or use a wallet.
-      </p>
-    </section>
-
-    <section class="card" aria-labelledby="settings-heading">
-      <div class="section-heading">
-        <h2 id="settings-heading">Configure your test</h2>
-        <span class="section-index">01 / SETUP</span>
-      </div>
-      <div class="settings">
-        <div>
-          <label for="benchmark-type">BENCHMARK</label>
-          <select id="benchmark-type">
-            <option value="cpu">CPU hashrate</option>
-            <option value="gpu">GPU benchmark (WebGPU, experimental)</option>
-          </select>
-        </div>
-        <div>
-          <label for="duration">TEST DURATION</label>
-          <select id="duration">
-            <option value="5">5 seconds</option>
-            <option value="10" selected>10 seconds</option>
-            <option value="30">30 seconds</option>
-            <option value="infinite">Infinite (stop manually)</option>
-          </select>
-        </div>
-        <div>
-          <label for="threads">LOGICAL CPU WORKERS</label>
-          <select id="threads"></select>
-        </div>
-      </div>
-      <p class="gpu-notice">
-        GPU mode requires WebGPU and a secure browser context. It computes a synthetic Bitcoin-style SHA-256
-        workload only; it does not mine or connect to a network.
-      </p>
-    </section>
+    <nav class="app-tabs" role="tablist" aria-label="HashBench sections">
+      <button class="app-tab" id="benchmark-tab" type="button" role="tab"
+        aria-controls="benchmark-panel" aria-selected="true">Benchmark</button>
+      <button class="app-tab" id="history-tab" type="button" role="tab"
+        aria-controls="history-panel" aria-selected="false" tabindex="-1">Recent runs</button>
+      <button class="app-tab" id="leaderboard-tab" type="button" role="tab"
+        aria-controls="leaderboard-panel" aria-selected="false" tabindex="-1">Leaderboard</button>
+    </nav>
 
     <dialog id="developer-settings-dialog" class="developer-settings" aria-labelledby="developer-settings-heading">
       <div class="developer-settings-heading">
@@ -664,6 +679,64 @@
       <p id="developer-settings-status" role="status" aria-live="polite"></p>
     </dialog>
 
+    <aside class="safety-notice" role="note" aria-label="Device safety warning">
+      <strong>DEVICE SAFETY</strong>
+      <p>
+        Runs stay on this device unless you explicitly submit a result. GPU hashing can heat or drain
+        mobile devices quickly; stop if your device gets hot or sluggish.
+      </p>
+    </aside>
+
+    <section class="hero">
+      <h1>
+        <button id="title-settings-trigger" class="title-settings-trigger" type="button"
+          aria-haspopup="dialog" aria-controls="developer-settings-dialog"
+          aria-label="HashBench. Open developer settings"
+          title="Open developer settings">
+          Hash<span>Bench</span>
+        </button>
+      </h1>
+      <p>
+        Compare CPU or WebGPU SHA-256 double-hash performance, or unlock experimental browser memory tests.
+        This is a local benchmark only — it does not mine, connect to a pool, or use a wallet.
+      </p>
+    </section>
+
+    <div class="tab-panel" id="benchmark-panel" role="tabpanel"
+      aria-labelledby="benchmark-tab" tabindex="0">
+    <section class="card" aria-labelledby="settings-heading">
+      <div class="section-heading">
+        <h2 id="settings-heading">Configure your test</h2>
+        <span class="section-index">01 / SETUP</span>
+      </div>
+      <div class="settings">
+        <div>
+          <label for="benchmark-type">BENCHMARK</label>
+          <select id="benchmark-type">
+            <option value="cpu">CPU hashrate</option>
+            <option value="gpu">GPU benchmark (WebGPU, experimental)</option>
+          </select>
+        </div>
+        <div>
+          <label for="duration">TEST DURATION</label>
+          <select id="duration">
+            <option value="5">5 seconds</option>
+            <option value="10" selected>10 seconds</option>
+            <option value="30">30 seconds</option>
+            <option value="infinite">Infinite (stop manually)</option>
+          </select>
+        </div>
+        <div>
+          <label for="threads">LOGICAL CPU WORKERS</label>
+          <select id="threads"></select>
+        </div>
+      </div>
+      <p class="gpu-notice">
+        GPU mode requires WebGPU and a secure browser context. It computes a synthetic Bitcoin-style SHA-256
+        workload only; it does not mine or connect to a network.
+      </p>
+    </section>
+
     <section class="card" aria-labelledby="results-heading">
       <div class="section-heading">
         <h2 id="results-heading">Live results</h2>
@@ -693,7 +766,10 @@
         <p id="status" role="status" aria-live="polite">Ready when you are.</p>
       </div>
     </section>
+    </div>
 
+    <div class="tab-panel" id="history-panel" role="tabpanel"
+      aria-labelledby="history-tab" tabindex="0" hidden>
     <section class="card history-card" aria-labelledby="history-heading">
       <div class="section-heading">
         <h2 id="history-heading">Recent runs</h2>
@@ -705,7 +781,10 @@
       <p id="history-comparison" class="history-details">Comparison: complete another compatible run to compare scores.</p>
       <p id="history-status" role="status" aria-live="polite">Saved in this browser only.</p>
     </section>
+    </div>
 
+    <div class="tab-panel" id="leaderboard-panel" role="tabpanel"
+      aria-labelledby="leaderboard-tab" tabindex="0" hidden>
     <section class="card leaderboard-card" aria-labelledby="leaderboard-heading">
       <div class="section-heading">
         <h2 id="leaderboard-heading">Public leaderboard</h2>
@@ -753,13 +832,14 @@
       <p id="leaderboard-status" role="status" aria-live="polite">Loading public results...</p>
       <ol class="leaderboard-list" id="leaderboard-list"></ol>
     </section>
+    </div>
 
     <p class="note">
       Results vary with browser, power mode, temperature, and other running tabs.
       Browser and Windows test backends differ, so their results are not directly comparable. Use only on a
       device you are allowed to test, and stop if it gets too warm or sluggish.
     </p>
-    <p class="note">HashBench · Version 1.1.0.</p>
+    <p class="note">HashBench · Version 1.1.0-1 hotfix.</p>
   </main>
 
   <script>
@@ -1153,6 +1233,7 @@
       }
     }
 
+    const appTabs = Array.from(document.querySelectorAll('[role="tab"]'));
     const benchmarkSelect = document.querySelector("#benchmark-type");
     const durationSelect = document.querySelector("#duration");
     const threadSelect = document.querySelector("#threads");
@@ -1319,6 +1400,16 @@
       return durationSelect.value === "custom"
         ? Number(customDurationInput.value)
         : Number(durationSelect.value);
+    }
+
+    function activateTab(selectedTab, moveFocus = false) {
+      for (const tab of appTabs) {
+        const selected = tab === selectedTab;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+      }
+      if (moveFocus) selectedTab.focus();
     }
 
     loadSettings();
@@ -2096,6 +2187,23 @@
     exportHistoryButton.addEventListener("click", exportHistory);
     refreshLeaderboardButton.addEventListener("click", refreshLeaderboard);
     submitResultButton.addEventListener("click", submitLatestRun);
+    for (const [index, tab] of appTabs.entries()) {
+      tab.addEventListener("click", () => activateTab(tab));
+      tab.addEventListener("keydown", (event) => {
+        const nextIndex = event.key === "ArrowRight"
+          ? (index + 1) % appTabs.length
+          : event.key === "ArrowLeft"
+            ? (index - 1 + appTabs.length) % appTabs.length
+            : event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? appTabs.length - 1
+                : -1;
+        if (nextIndex < 0) return;
+        event.preventDefault();
+        activateTab(appTabs[nextIndex], true);
+      });
+    }
     leaderboardSort.addEventListener("change", refreshLeaderboard);
     leaderboardType.addEventListener("change", refreshLeaderboard);
     updateBenchmarkControls();

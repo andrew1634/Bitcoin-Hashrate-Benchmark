@@ -74,7 +74,7 @@ internal sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "Bitcoin Hashrate Benchmark v1.1.0";
+        Text = "Bitcoin Hashrate Benchmark v1.1.0-1";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(620, 560);
         Size = new Size(860, 680);
@@ -137,7 +137,7 @@ internal sealed class MainForm : Form
         });
         heading.Controls.Add(new Label
         {
-            Text = "Local CPU/GPU and memory benchmark · Version 1.1.0",
+            Text = "Local CPU/GPU and memory benchmark · Version 1.1.0-1 hotfix",
             Font = new Font("Segoe UI", 10),
             ForeColor = MutedColor,
             AutoSize = true,

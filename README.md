@@ -1,6 +1,6 @@
 # Bitcoin Hashrate Benchmark
 
-**HashBench browser app and Windows desktop v1.1.0**
+**HashBench browser app and Windows desktop v1.1.0-1 hotfix**
 
 > **DEVICE SAFETY:** Long-running tests can create sustained device load and heat; stop if your device gets hot or sluggish. Windows GPU benchmarking is experimental. All public scores are unverified.
 
@@ -12,7 +12,7 @@
 
 A local benchmark for comparing how devices perform SHA-256 double hashing. The Windows desktop app and standalone HashBench browser version are for learning and performance testing only. The Windows app can be published for x64 and ARM64; the browser version can run on compatible Windows, Android, and iOS browsers, including on ARM32 and ARM64 devices.
 
-Version 1.1.0 is a stable release. The browser app provides CPU benchmarking and optional experimental WebGPU double-SHA256 benchmarking; GPU shader output is checked against Web Crypto before a score is recorded. CPU and GPU runs can continue until stopped manually. Use logical processors reported by the operating system or browser; Hyper-Threading is available only when the device and platform expose it. The Windows CPU benchmark initializes its input header consistently and checks for cancellation in small batches to reduce loop overhead while keeping stop requests responsive. Recent runs mark personal bests among matching saved configurations and can be copied as a local summary without publishing them. Both apps include timed RAM bandwidth and memory-latency tests; browser memory tests require developer unlock. Memory results stay local and do not appear on the CPU/GPU leaderboard.
+Version 1.1.0-1 is a hotfix to stable v1.1.0. The browser app provides top navigation tabs and form fields that adapt to light or dark appearance, alongside CPU benchmarking and optional experimental WebGPU double-SHA256 benchmarking; GPU shader output is checked against Web Crypto before a score is recorded. The Windows app already has top-level tabs and updates text-box colors when appearance changes. CPU and GPU runs can continue until stopped manually. Use logical processors reported by the operating system or browser; Hyper-Threading is available only when the device and platform expose it. The Windows CPU benchmark initializes its input header consistently and checks for cancellation in small batches to reduce loop overhead while keeping stop requests responsive. Recent runs mark personal bests among matching saved configurations and can be copied as a local summary without publishing them. Both apps include timed RAM bandwidth and memory-latency tests; browser memory tests require developer unlock. Memory results stay local and do not appear on the CPU/GPU leaderboard.
 
 ## What this measures
 

@@ -2,6 +2,13 @@
 
 Notable changes to Bitcoin Hashrate Benchmark are documented here.
 
+## [1.1.0-1] - Hotfix
+
+### Changed
+
+- Updated browser text fields, selectors, placeholders, and focus indicators to adapt to the selected light or dark appearance.
+- Added accessible top navigation tabs for Benchmark, Recent runs, and Leaderboard in the browser app; the Windows app already has top-level tabs.
+
 ## [1.1.0] - Stable
 
 ### Added
