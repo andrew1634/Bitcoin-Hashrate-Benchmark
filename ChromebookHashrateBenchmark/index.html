@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>HashBench v1.1.0-1</title>
+  <title>HashBench v1.2.0-beta.1</title>
   <style>
     :root {
       color-scheme: light;
@@ -72,6 +72,95 @@
     :root[data-theme] .app-tab:not([aria-selected="true"]) { color: var(--tab-text); }
     .app-tab:focus-visible { outline-offset: 1px; }
     .tab-panel[hidden] { display: none; }
+
+    .chat-auth-forms {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .chat-auth-form, .chat-account-card {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--tab-border);
+      border-radius: 7px;
+      background: var(--tab-bg);
+    }
+
+    .chat-auth-form h3, .chat-account-card h3 { margin: 0 0 14px; font-size: 0.95rem; }
+    .chat-auth-form label, .chat-account-card label { margin-top: 12px; }
+    .chat-auth-form input, .chat-account-card input, .chat-composer textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border: 1px solid var(--field-border);
+      border-radius: 6px;
+      background: var(--field-bg);
+      color: var(--field-text);
+      font: inherit;
+    }
+
+    .chat-auth-form button, .chat-account-card button, .chat-composer button {
+      width: auto;
+      min-height: 40px;
+      margin-top: 14px;
+      padding: 8px 14px;
+    }
+
+    .chat-notice { margin: 0 0 16px; }
+    .chat-account-card { margin-bottom: 16px; }
+    .chat-account-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    #chat-account-name { margin-right: auto; font-weight: 700; }
+    .chat-delete-account { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--tab-border); }
+    .chat-delete-account summary { cursor: pointer; color: #a13824; font-weight: 700; }
+    .chat-delete-account p { margin: 8px 0; font-size: 0.86rem; }
+    #chat-status { min-height: 1.5em; margin: 12px 0; }
+    .chat-message-list {
+      display: grid;
+      gap: 10px;
+      max-height: min(52vh, 560px);
+      overflow: auto;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      overscroll-behavior: contain;
+    }
+
+    .chat-message {
+      padding: 12px 14px;
+      border: 1px solid var(--tab-border);
+      border-radius: 7px;
+      background: var(--tab-bg);
+      color: var(--field-text);
+    }
+
+    .chat-message-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .chat-message-time { margin-left: auto; color: var(--field-placeholder); font-size: 0.78rem; }
+    .chat-developer-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--user-accent) 18%, transparent);
+      color: var(--user-accent-strong);
+      font-size: 0.72rem;
+      font-weight: 750;
+    }
+
+    .chat-message-body { margin: 7px 0 0; color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .chat-message-delete {
+      width: auto;
+      min-height: 32px;
+      margin-top: 8px;
+      padding: 5px 9px;
+      border-color: #9c3d2c;
+      background: #ad4532;
+      font-size: 0.78rem;
+    }
+
+    .chat-composer { margin-top: 16px; }
+    .chat-composer textarea { min-height: 92px; resize: vertical; }
+    .chat-composer-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .chat-composer-footer small { color: var(--field-placeholder); }
 
     .brand-mark {
       display: grid;
@@ -447,6 +536,7 @@
       .leaderboard-options { grid-template-columns: 1fr; }
       .leaderboard-item { grid-template-columns: 1fr 1fr; }
       .developer-settings-grid { grid-template-columns: 1fr; }
+      .chat-auth-forms { grid-template-columns: 1fr; }
       .developer-settings .settings-section-heading { grid-column: auto; }
       .developer-settings .full-width { grid-column: auto; }
     }
@@ -618,6 +708,8 @@
         aria-controls="history-panel" aria-selected="false" tabindex="-1">Recent runs</button>
       <button class="app-tab" id="leaderboard-tab" type="button" role="tab"
         aria-controls="leaderboard-panel" aria-selected="false" tabindex="-1">Leaderboard</button>
+      <button class="app-tab" id="chat-tab" type="button" role="tab"
+        aria-controls="chat-panel" aria-selected="false" tabindex="-1">Chat</button>
     </nav>
 
     <dialog id="developer-settings-dialog" class="developer-settings" aria-labelledby="developer-settings-heading">
@@ -834,12 +926,90 @@
     </section>
     </div>
 
+    <div class="tab-panel" id="chat-panel" role="tabpanel"
+      aria-labelledby="chat-tab" tabindex="0" hidden>
+      <section class="card chat-card" aria-labelledby="chat-heading">
+        <div class="section-heading">
+          <h2 id="chat-heading">Community chat</h2>
+          <button id="refresh-chat" type="button" class="app-tab">Refresh</button>
+        </div>
+        <p class="chat-notice">
+          Messages are public and stored on the Cloudflare server. Do not share passwords, contact details,
+          or other private information. Anyone can read; an account is required to post. Keep messages respectful.
+        </p>
+        <p id="chat-status" role="status" aria-live="polite">Loading the public chat...</p>
+
+        <section id="chat-auth-section" aria-label="Chat account">
+          <div class="chat-auth-forms">
+            <form id="chat-register-form" class="chat-auth-form">
+              <h3>Create an account</h3>
+              <label for="chat-register-name">DISPLAY NAME</label>
+              <input id="chat-register-name" name="displayName" type="text"
+                minlength="3" maxlength="24" pattern="[\p{L}\p{N} _-]+"
+                autocomplete="username" required>
+              <label for="chat-register-password">PASSWORD (12+ CHARACTERS)</label>
+              <input id="chat-register-password" name="password" type="password"
+                minlength="12" maxlength="128" autocomplete="new-password" required>
+              <button type="submit">Create account</button>
+            </form>
+            <form id="chat-login-form" class="chat-auth-form">
+              <h3>Sign in</h3>
+              <label for="chat-login-name">DISPLAY NAME</label>
+              <input id="chat-login-name" name="displayName" type="text"
+                minlength="3" maxlength="24" autocomplete="username" required>
+              <label for="chat-login-password">PASSWORD</label>
+              <input id="chat-login-password" name="password" type="password"
+                minlength="12" maxlength="128" autocomplete="current-password" required>
+              <button type="submit">Sign in</button>
+            </form>
+          </div>
+        </section>
+
+        <section id="chat-session-section" class="chat-account-card" aria-label="Signed-in chat account" hidden>
+          <div class="chat-account-row">
+            <span id="chat-account-name"></span>
+            <button id="chat-logout" type="button" class="app-tab">Sign out</button>
+          </div>
+          <form id="chat-developer-form">
+            <label for="chat-developer-code">DEVELOPER CODE (OPTIONAL)</label>
+            <div class="chat-account-row">
+              <input id="chat-developer-code" name="code" type="password"
+                autocomplete="off" maxlength="256" aria-label="Developer code">
+              <button id="chat-developer-button" type="submit" class="app-tab">Verify code</button>
+            </div>
+          </form>
+          <details class="chat-delete-account">
+            <summary>Delete my account</summary>
+            <p>This permanently removes your account and its chat messages.</p>
+            <form id="chat-delete-account-form">
+              <label for="chat-delete-account-password">CONFIRM PASSWORD</label>
+              <input id="chat-delete-account-password" name="password" type="password"
+                minlength="12" maxlength="128" autocomplete="current-password" required>
+              <button type="submit" class="chat-message-delete">Delete account and messages</button>
+            </form>
+          </details>
+        </section>
+
+        <ol id="chat-message-list" class="chat-message-list" role="log"
+          aria-label="Public chat messages" aria-live="polite" aria-relevant="additions"></ol>
+        <form id="chat-composer" class="chat-composer" hidden>
+          <label for="chat-message-input">MESSAGE</label>
+          <textarea id="chat-message-input" name="body" maxlength="1000"
+            placeholder="Write a respectful public message..." required></textarea>
+          <div class="chat-composer-footer">
+            <button id="chat-send" type="submit">Send message</button>
+            <small>Up to 1,000 characters · refreshes automatically while Chat is open</small>
+          </div>
+        </form>
+      </section>
+    </div>
+
     <p class="note">
       Results vary with browser, power mode, temperature, and other running tabs.
       Browser and Windows test backends differ, so their results are not directly comparable. Use only on a
       device you are allowed to test, and stop if it gets too warm or sluggish.
     </p>
-    <p class="note">HashBench · Version 1.1.0-1 hotfix.</p>
+    <p class="note">HashBench · Version 1.2.0 beta.</p>
   </main>
 
   <script>
@@ -1234,6 +1404,22 @@
     }
 
     const appTabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const chatStatus = document.querySelector("#chat-status");
+    const chatRegisterForm = document.querySelector("#chat-register-form");
+    const chatLoginForm = document.querySelector("#chat-login-form");
+    const chatAuthSection = document.querySelector("#chat-auth-section");
+    const chatSessionSection = document.querySelector("#chat-session-section");
+    const chatAccountName = document.querySelector("#chat-account-name");
+    const chatDeveloperForm = document.querySelector("#chat-developer-form");
+    const chatDeleteAccountForm = document.querySelector("#chat-delete-account-form");
+    const chatDeveloperButton = document.querySelector("#chat-developer-button");
+    const chatDeveloperCodeInput = document.querySelector("#chat-developer-code");
+    const chatMessageList = document.querySelector("#chat-message-list");
+    const chatComposer = document.querySelector("#chat-composer");
+    const chatMessageInput = document.querySelector("#chat-message-input");
+    const chatSendButton = document.querySelector("#chat-send");
+    const chatLogoutButton = document.querySelector("#chat-logout");
+    const chatRefreshButton = document.querySelector("#refresh-chat");
     const benchmarkSelect = document.querySelector("#benchmark-type");
     const durationSelect = document.querySelector("#duration");
     const threadSelect = document.querySelector("#threads");
@@ -1286,6 +1472,12 @@
       : location.origin;
     let latestRun = null;
     let savedCustomization = null;
+    let chatSessionToken = null;
+    let chatAccount = null;
+    let chatLastMessageId = 0;
+    let chatRequestInProgress = false;
+    let chatReloadRequested = false;
+    let chatSendInProgress = false;
     let appSettings = {
       theme: "light",
       accentColor: "#287a50",
@@ -1410,6 +1602,291 @@
         document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
       }
       if (moveFocus) selectedTab.focus();
+    }
+
+    async function requestChatApi(path, options = {}) {
+      if (!apiBaseUrl) throw new Error("Chat is unavailable from this page.");
+      const headers = { Accept: "application/json" };
+      if (options.body !== undefined) headers["Content-Type"] = "application/json";
+      if (chatSessionToken) headers.Authorization = `Bearer ${chatSessionToken}`;
+      const response = await fetch(`${apiBaseUrl}${path}`, {
+        method: options.method ?? "GET",
+        headers,
+        body: options.body === undefined ? undefined : JSON.stringify(options.body)
+      });
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error("The chat server returned an invalid response.");
+      }
+      if (!response.ok) throw new Error(result.error || `Chat request failed (${response.status}).`);
+      return result;
+    }
+
+    function renderChatMessage(message) {
+      const item = document.createElement("li");
+      item.className = "chat-message";
+      const header = document.createElement("div");
+      header.className = "chat-message-header";
+      const name = document.createElement("strong");
+      name.textContent = message.displayName;
+      header.append(name);
+      if (message.isDeveloper) {
+        const badge = document.createElement("span");
+        badge.className = "chat-developer-badge";
+        badge.textContent = "DEVELOPER";
+        header.append(badge);
+      }
+      const timestamp = document.createElement("time");
+      timestamp.className = "chat-message-time";
+      timestamp.dateTime = message.createdAt;
+      timestamp.textContent = new Date(message.createdAt).toLocaleString();
+      header.append(timestamp);
+      const body = document.createElement("p");
+      body.className = "chat-message-body";
+      body.textContent = message.body;
+      item.append(header, body);
+      if (message.isOwn || chatAccount?.isDeveloper) {
+        const removeButton = document.createElement("button");
+        removeButton.className = "chat-message-delete";
+        removeButton.type = "button";
+        removeButton.textContent = message.isOwn ? "Delete my message" : "Remove message";
+        removeButton.setAttribute("aria-label", `Remove message from ${message.displayName}`);
+        removeButton.addEventListener("click", () => removeChatMessage(message.id, removeButton, message.isOwn));
+        item.append(removeButton);
+      }
+      chatMessageList.append(item);
+      chatLastMessageId = Math.max(chatLastMessageId, message.id);
+    }
+
+    async function removeChatMessage(messageId, button, isOwn) {
+      if ((!isOwn && !chatAccount?.isDeveloper)
+        || !globalThis.confirm("Remove this public chat message? This cannot be undone.")) return;
+      button.disabled = true;
+      try {
+        await requestChatApi(`/api/chat/messages/${encodeURIComponent(messageId)}`, { method: "DELETE" });
+        chatStatus.textContent = "Message removed.";
+        await loadChatMessages(true);
+      } catch (error) {
+        chatStatus.textContent = `Could not remove message: ${error instanceof Error ? error.message : String(error)}`;
+        button.disabled = false;
+      }
+    }
+
+    async function loadChatMessages(reset = false) {
+      if (chatRequestInProgress) {
+        if (reset) chatReloadRequested = true;
+        return;
+      }
+      chatRequestInProgress = true;
+      try {
+        const cursor = reset || chatLastMessageId === 0
+          ? ""
+          : `?after=${encodeURIComponent(chatLastMessageId)}`;
+        const result = await requestChatApi(`/api/chat/messages${cursor}`);
+        if (reset) {
+          chatMessageList.replaceChildren();
+          chatLastMessageId = 0;
+        }
+        for (const message of result.messages) renderChatMessage(message);
+        if (result.messages.length > 0) {
+          chatStatus.textContent = "Messages are public. Keep personal information private.";
+        } else if (chatLastMessageId === 0) {
+          chatStatus.textContent = "No messages yet. Create an account or sign in to start the conversation.";
+        }
+      } catch (error) {
+        chatStatus.textContent = `Could not load chat: ${error instanceof Error ? error.message : String(error)}`;
+      } finally {
+        chatRequestInProgress = false;
+        if (chatReloadRequested) {
+          chatReloadRequested = false;
+          loadChatMessages(true);
+        }
+      }
+    }
+
+    function updateChatAccount(account) {
+      const identityChanged = chatAccount?.displayName !== account?.displayName;
+      const moderatorChanged = chatAccount?.isDeveloper !== account?.isDeveloper;
+      chatAccount = account;
+      chatAuthSection.hidden = Boolean(account);
+      chatSessionSection.hidden = !account;
+      chatComposer.hidden = !account;
+      chatAccountName.textContent = account
+        ? account.isDeveloper ? "Developer" : account.displayName
+        : "";
+      chatDeveloperForm.hidden = !account || account.isDeveloper;
+      chatDeveloperButton.disabled = false;
+      if ((identityChanged || moderatorChanged) && chatLastMessageId > 0) loadChatMessages(true);
+    }
+
+    function persistChatSession(token) {
+      chatSessionToken = token;
+      try {
+        globalThis.localStorage.setItem("hashbench.chat.session.v1", token);
+        return true;
+      } catch (error) {
+        chatStatus.textContent = `Signed in for this visit, but the session could not be saved in this browser: ${error instanceof Error ? error.message : String(error)}`;
+        return false;
+      }
+    }
+
+    async function restoreChatSession() {
+      try {
+        chatSessionToken = globalThis.localStorage.getItem("hashbench.chat.session.v1");
+      } catch (error) {
+        chatStatus.textContent = `Could not read the saved chat session: ${error instanceof Error ? error.message : String(error)}`;
+        return;
+      }
+      if (!chatSessionToken) {
+        updateChatAccount(null);
+        return;
+      }
+
+      try {
+        const result = await requestChatApi("/api/chat/me");
+        updateChatAccount(result.account);
+        chatStatus.textContent = "Signed in. Messages are public; keep personal information private.";
+      } catch (error) {
+        if (error instanceof Error && error.message === "Sign in to continue.") {
+          try {
+            globalThis.localStorage.removeItem("hashbench.chat.session.v1");
+          } catch (storageError) {
+            chatStatus.textContent = `Your session expired and could not be cleared from this browser: ${storageError instanceof Error ? storageError.message : String(storageError)}`;
+            chatSessionToken = null;
+            updateChatAccount(null);
+            return;
+          }
+          chatSessionToken = null;
+          updateChatAccount(null);
+          chatStatus.textContent = "Your chat session expired. Sign in again to post.";
+          return;
+        }
+        chatStatus.textContent = `Could not restore chat session: ${error instanceof Error ? error.message : String(error)}`;
+        updateChatAccount(null);
+      }
+    }
+
+    async function authenticateChat(form, endpoint) {
+      const formData = new FormData(form);
+      const submitButton = form.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
+      chatStatus.textContent = endpoint.endsWith("register")
+        ? "Creating your account..."
+        : "Signing in...";
+      try {
+        const result = await requestChatApi(endpoint, {
+          method: "POST",
+          body: {
+            displayName: formData.get("displayName"),
+            password: formData.get("password")
+          }
+        });
+        persistChatSession(result.token);
+        updateChatAccount(result.account);
+        chatRegisterForm.reset();
+        chatLoginForm.reset();
+        chatStatus.textContent = `Signed in as ${result.account.isDeveloper ? "Developer" : result.account.displayName}. Messages are public.`;
+      } catch (error) {
+        chatStatus.textContent = `Chat account request failed: ${error instanceof Error ? error.message : String(error)}`;
+      } finally {
+        submitButton.disabled = false;
+      }
+    }
+
+    async function sendChatMessage(event) {
+      event.preventDefault();
+      const body = chatMessageInput.value.trim();
+      if (!chatSessionToken || !body || chatSendInProgress) return;
+      chatSendInProgress = true;
+      chatSendButton.disabled = true;
+      try {
+        await requestChatApi("/api/chat/messages", { method: "POST", body: { body } });
+        chatMessageInput.value = "";
+        chatStatus.textContent = "Message sent.";
+        await loadChatMessages();
+      } catch (error) {
+        chatStatus.textContent = `Could not send message: ${error instanceof Error ? error.message : String(error)}`;
+      } finally {
+        chatSendInProgress = false;
+        chatSendButton.disabled = false;
+      }
+    }
+
+    async function activateChatDeveloperRole(event) {
+      event.preventDefault();
+      const code = chatDeveloperCodeInput.value;
+      if (!code) {
+        chatStatus.textContent = "Enter the developer code to continue.";
+        return;
+      }
+
+      chatDeveloperButton.disabled = true;
+      try {
+        const result = await requestChatApi("/api/chat/developer-role", {
+          method: "POST",
+          body: { code }
+        });
+        updateChatAccount(result.account);
+        chatStatus.textContent = "Developer role verified for this sign-in session.";
+      } catch (error) {
+        chatStatus.textContent = `Could not verify developer role: ${error instanceof Error ? error.message : String(error)}`;
+      } finally {
+        chatDeveloperCodeInput.value = "";
+        chatDeveloperButton.disabled = false;
+      }
+    }
+
+    async function signOutFromChat() {
+      chatLogoutButton.disabled = true;
+      try {
+        await requestChatApi("/api/chat/logout", { method: "POST", body: {} });
+        try {
+          globalThis.localStorage.removeItem("hashbench.chat.session.v1");
+        } catch (error) {
+          chatStatus.textContent = `Signed out, but the saved session could not be removed from this browser: ${error instanceof Error ? error.message : String(error)}`;
+        }
+        chatSessionToken = null;
+        updateChatAccount(null);
+        chatStatus.textContent = "You are signed out. Public messages remain visible.";
+      } catch (error) {
+        chatStatus.textContent = `Could not sign out: ${error instanceof Error ? error.message : String(error)}`;
+      } finally {
+        chatLogoutButton.disabled = false;
+      }
+    }
+
+    async function deleteChatAccount(event) {
+      event.preventDefault();
+      const password = new FormData(chatDeleteAccountForm).get("password");
+      if (typeof password !== "string"
+        || !globalThis.confirm("Permanently delete your account and all of your chat messages? This cannot be undone.")) {
+        return;
+      }
+
+      const deleteButton = chatDeleteAccountForm.querySelector('button[type="submit"]');
+      deleteButton.disabled = true;
+      try {
+        await requestChatApi("/api/chat/account", {
+          method: "DELETE",
+          body: { password }
+        });
+        try {
+          globalThis.localStorage.removeItem("hashbench.chat.session.v1");
+        } catch (error) {
+          chatStatus.textContent = `Account deleted, but the saved session could not be removed from this browser: ${error instanceof Error ? error.message : String(error)}`;
+        }
+        chatSessionToken = null;
+        updateChatAccount(null);
+        chatDeleteAccountForm.reset();
+        chatStatus.textContent = "Account and its chat messages deleted.";
+        await loadChatMessages(true);
+      } catch (error) {
+        chatStatus.textContent = `Could not delete account: ${error instanceof Error ? error.message : String(error)}`;
+      } finally {
+        deleteButton.disabled = false;
+      }
     }
 
     loadSettings();
@@ -2202,14 +2679,38 @@
         if (nextIndex < 0) return;
         event.preventDefault();
         activateTab(appTabs[nextIndex], true);
+        if (appTabs[nextIndex].id === "chat-tab") loadChatMessages();
+      });
+      tab.addEventListener("click", () => {
+        if (tab.id === "chat-tab") loadChatMessages();
       });
     }
+    chatRegisterForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      authenticateChat(chatRegisterForm, "/api/chat/register");
+    });
+    chatLoginForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      authenticateChat(chatLoginForm, "/api/chat/login");
+    });
+    chatComposer.addEventListener("submit", sendChatMessage);
+    chatDeveloperForm.addEventListener("submit", activateChatDeveloperRole);
+    chatDeleteAccountForm.addEventListener("submit", deleteChatAccount);
+    chatLogoutButton.addEventListener("click", signOutFromChat);
+    chatRefreshButton.addEventListener("click", () => loadChatMessages(true));
     leaderboardSort.addEventListener("change", refreshLeaderboard);
     leaderboardType.addEventListener("change", refreshLeaderboard);
     updateBenchmarkControls();
     detectDeviceDetails();
     refreshLeaderboard();
     loadHistory();
+    loadChatMessages();
+    restoreChatSession();
+    globalThis.setInterval(() => {
+      if (document.querySelector("#chat-tab").getAttribute("aria-selected") === "true") {
+        loadChatMessages();
+      }
+    }, 15_000);
   </script>
 </body>
 </html>

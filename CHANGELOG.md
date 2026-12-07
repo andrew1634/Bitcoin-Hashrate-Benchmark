@@ -2,6 +2,19 @@
 
 Notable changes to Bitcoin Hashrate Benchmark are documented here.
 
+## [1.2.0-beta.1] - Beta
+
+### Added
+
+- Added a browser-only public community chat backed by Cloudflare Worker and D1, with display-name accounts and password sign-in. The updated Worker and D1 migration must be deployed before the chat can connect.
+- Added public messages with server-assigned account identities, session-only developer badges, bounded history, and per-account posting limits.
+- Added account deletion that removes the account, sessions, and its messages; users can also delete their own messages, while verified developers can remove any message.
+
+### Privacy and security
+
+- Chat messages are public. Accounts do not request email addresses, passwords are stored as salted PBKDF2 hashes, and only hashed session tokens are stored in D1.
+- Developer chat identity is granted by server-verifying `DEVELOPER_UNLOCK_CODE` for the current sign-in session; clients cannot set their own role.
+
 ## [1.1.0-1] - Hotfix
 
 ### Changed

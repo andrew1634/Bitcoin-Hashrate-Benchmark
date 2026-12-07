@@ -64,12 +64,32 @@ jobs:
           merge-multiple: true
       - name: Add standalone browser app
         run: cp ChromebookHashrateBenchmark/index.html release-assets/index.html
-      - name: Create stable release
+      - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" release-assets/* \
-            --title "Bitcoin Hashrate Benchmark $GITHUB_REF_NAME" \
-            --latest \
-            --verify-tag \
-            --notes "Hotfix v1.1.0-1 for stable v1.1.0: Browser form controls now adapt to light and dark appearance, with top-level navigation tabs for Benchmark, Recent runs, and Leaderboard. The Windows app retains its existing top-level tabs and theme-aware text fields. Includes Windows x64 and ARM64 builds plus the standalone browser app. Optional WebGPU benchmarking remains experimental, performs synthetic hashing only, and does not mine or connect to a network. Stop if your device gets hot or sluggish. CPU and GPU leaderboard scores are separate; all public results are unverified."
+          version="${GITHUB_REF_NAME#v}"
+          notes="$(awk -v version="$version" '
+            /^## \[/ {
+              if (found) exit
+              if (index($0, "## [" version "]") == 1) found = 1
+            }
+            found { print }
+          ' CHANGELOG.md)"
+          if [[ -z "$notes" ]]; then
+            echo "No changelog entry found for $GITHUB_REF_NAME." >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_NAME" == *-alpha* || "$GITHUB_REF_NAME" == *-beta* || "$GITHUB_REF_NAME" == *-rc* ]]; then
+            gh release create "$GITHUB_REF_NAME" release-assets/* \
+              --title "Bitcoin Hashrate Benchmark $GITHUB_REF_NAME" \
+              --prerelease \
+              --verify-tag \
+              --notes "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" release-assets/* \
+              --title "Bitcoin Hashrate Benchmark $GITHUB_REF_NAME" \
+              --latest \
+              --verify-tag \
+              --notes "$notes"
+          fi
