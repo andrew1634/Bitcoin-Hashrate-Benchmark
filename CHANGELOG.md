@@ -8,10 +8,12 @@ Notable changes to Bitcoin Hashrate Benchmark are documented here.
 
 - Personal-best markers for recent runs with matching benchmark settings.
 - One-click copy of the latest result summary in the browser and Windows app; copying stays local and does not publish the result.
+- Optional experimental WebGPU double-SHA256 benchmarking in the HashBench browser app, with GPU results checked against Web Crypto before recording a score.
 
 ### Changed
 
 - Promoted the release to stable and removed the pre-release designation. GPU and memory safety/experimental warnings remain.
+- Restored browser GPU benchmarking as a separate leaderboard backend; it hashes a synthetic workload and does not mine or connect to a network.
 
 ## [1.0.10] - Unstable Beta
 

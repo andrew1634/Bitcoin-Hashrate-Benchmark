@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Browser Hashrate Benchmark v1.1.0</title>
+  <title>HashBench v1.1.0</title>
   <style>
     :root {
       color-scheme: light;
@@ -278,6 +278,12 @@
       font-weight: 750;
       letter-spacing: 0.04em;
     }
+
+    .gpu-notice {
+      margin: 12px 0 0;
+      color: #8a4b08;
+      font-size: 0.88rem;
+    }
     .leaderboard-card .section-heading { margin-bottom: 12px; }
     .leaderboard-card .section-heading button,
     .leaderboard-actions button { width: auto; min-height: 38px; }
@@ -519,6 +525,7 @@
 
     :root[data-theme="dark"] .metric:first-child { border-color: #3a604a; background: #1e3026; }
     :root[data-theme="dark"] .metric:first-child .metric-value { color: #9ac7aa; }
+    :root[data-theme="dark"] .gpu-notice { color: #f0bb73; }
     :root[data-theme="dark"] .eyebrow,
     :root[data-theme="dark"] .section-index,
     :root[data-theme="dark"] label,
@@ -536,17 +543,17 @@
   <main class="app-shell">
     <header class="topline">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">₿</span>
+        <span class="brand-mark" aria-hidden="true">#</span>
         <span class="eyebrow">DEVICE PERFORMANCE LAB</span>
       </div>
-      <span class="local-pill">LOCAL TEST</span>
+      <span class="local-pill">BROWSER APP</span>
     </header>
 
     <aside class="safety-notice" role="note" aria-label="Device safety warning">
       <strong>DEVICE SAFETY</strong>
       <p>
-        Runs stay on this device. Optional browser memory tests require developer access;
-        stop any test if your device gets hot or sluggish.
+        Runs stay on this device unless you explicitly submit a result. GPU hashing can heat or drain
+        mobile devices quickly; stop if your device gets hot or sluggish.
       </p>
     </aside>
 
@@ -554,14 +561,14 @@
       <h1>
         <button id="title-settings-trigger" class="title-settings-trigger" type="button"
           aria-haspopup="dialog" aria-controls="developer-settings-dialog"
-          aria-label="Bitcoin Hashrate Benchmark. Open developer settings"
+          aria-label="HashBench. Open developer settings"
           title="Open developer settings">
-          Bitcoin Hashrate<br><span>Benchmark</span>
+          Hash<span>Bench</span>
         </button>
       </h1>
       <p>
-        Measure CPU SHA-256 performance, or unlock experimental browser memory tests.
-        Tests run locally — no mining, pool, or wallet. Sharing CPU results is optional.
+        Compare CPU or WebGPU SHA-256 double-hash performance, or unlock experimental browser memory tests.
+        This is a local benchmark only — it does not mine, connect to a pool, or use a wallet.
       </p>
     </section>
 
@@ -575,6 +582,7 @@
           <label for="benchmark-type">BENCHMARK</label>
           <select id="benchmark-type">
             <option value="cpu">CPU hashrate</option>
+            <option value="gpu">GPU benchmark (WebGPU, experimental)</option>
           </select>
         </div>
         <div>
@@ -591,6 +599,10 @@
           <select id="threads"></select>
         </div>
       </div>
+      <p class="gpu-notice">
+        GPU mode requires WebGPU and a secure browser context. It computes a synthetic Bitcoin-style SHA-256
+        workload only; it does not mine or connect to a network.
+      </p>
     </section>
 
     <dialog id="developer-settings-dialog" class="developer-settings" aria-labelledby="developer-settings-heading">
@@ -747,7 +759,7 @@
       Browser and Windows test backends differ, so their results are not directly comparable. Use only on a
       device you are allowed to test, and stop if it gets too warm or sluggish.
     </p>
-    <p class="note">Idea: Andrew Miller. AI coding: Copilot Fusion. Version 1.1.0.</p>
+    <p class="note">HashBench · Version 1.1.0.</p>
   </main>
 
   <script>
@@ -891,6 +903,255 @@
         }
       };
     `;
+
+    const gpuShaderSource = `
+      const ROUND_CONSTANTS: array<u32, 64> = array<u32, 64>(
+        0x428a2f98u, 0x71374491u, 0xb5c0fbcfu, 0xe9b5dba5u,
+        0x3956c25bu, 0x59f111f1u, 0x923f82a4u, 0xab1c5ed5u,
+        0xd807aa98u, 0x12835b01u, 0x243185beu, 0x550c7dc3u,
+        0x72be5d74u, 0x80deb1feu, 0x9bdc06a7u, 0xc19bf174u,
+        0xe49b69c1u, 0xefbe4786u, 0x0fc19dc6u, 0x240ca1ccu,
+        0x2de92c6fu, 0x4a7484aau, 0x5cb0a9dcu, 0x76f988dau,
+        0x983e5152u, 0xa831c66du, 0xb00327c8u, 0xbf597fc7u,
+        0xc6e00bf3u, 0xd5a79147u, 0x06ca6351u, 0x14292967u,
+        0x27b70a85u, 0x2e1b2138u, 0x4d2c6dfcu, 0x53380d13u,
+        0x650a7354u, 0x766a0abbu, 0x81c2c92eu, 0x92722c85u,
+        0xa2bfe8a1u, 0xa81a664bu, 0xc24b8b70u, 0xc76c51a3u,
+        0xd192e819u, 0xd6990624u, 0xf40e3585u, 0x106aa070u,
+        0x19a4c116u, 0x1e376c08u, 0x2748774cu, 0x34b0bcb5u,
+        0x391c0cb3u, 0x4ed8aa4au, 0x5b9cca4fu, 0x682e6ff3u,
+        0x748f82eeu, 0x78a5636fu, 0x84c87814u, 0x8cc70208u,
+        0x90befffau, 0xa4506cebu, 0xbef9a3f7u, 0xc67178f2u
+      );
+
+      struct Params {
+        nonceBase: u32,
+        padding0: u32,
+        padding1: u32,
+        padding2: u32,
+      };
+
+      struct Output {
+        values: array<u32>,
+      };
+
+      @group(0) @binding(0) var<uniform> params: Params;
+      @group(0) @binding(1) var<storage, read_write> output: Output;
+
+      fn rotateRight(value: u32, amount: u32) -> u32 {
+        return (value >> amount) | (value << (32u - amount));
+      }
+
+      fn compress(block: array<u32, 16>, initial: array<u32, 8>) -> array<u32, 8> {
+        var words: array<u32, 64>;
+        for (var index = 0u; index < 16u; index += 1u) {
+          words[index] = block[index];
+        }
+        for (var index = 16u; index < 64u; index += 1u) {
+          let previous15 = words[index - 15u];
+          let previous2 = words[index - 2u];
+          let sigma0 = rotateRight(previous15, 7u) ^ rotateRight(previous15, 18u) ^ (previous15 >> 3u);
+          let sigma1 = rotateRight(previous2, 17u) ^ rotateRight(previous2, 19u) ^ (previous2 >> 10u);
+          words[index] = words[index - 16u] + sigma0 + words[index - 7u] + sigma1;
+        }
+
+        var a = initial[0];
+        var b = initial[1];
+        var c = initial[2];
+        var d = initial[3];
+        var e = initial[4];
+        var f = initial[5];
+        var g = initial[6];
+        var h = initial[7];
+
+        for (var index = 0u; index < 64u; index += 1u) {
+          let sum1 = rotateRight(e, 6u) ^ rotateRight(e, 11u) ^ rotateRight(e, 25u);
+          let choice = (e & f) ^ ((~e) & g);
+          let temp1 = h + sum1 + choice + ROUND_CONSTANTS[index] + words[index];
+          let sum0 = rotateRight(a, 2u) ^ rotateRight(a, 13u) ^ rotateRight(a, 22u);
+          let majority = (a & b) ^ (a & c) ^ (b & c);
+          let temp2 = sum0 + majority;
+          h = g;
+          g = f;
+          f = e;
+          e = d + temp1;
+          d = c;
+          c = b;
+          b = a;
+          a = temp1 + temp2;
+        }
+
+        var result: array<u32, 8>;
+        result[0] = initial[0] + a;
+        result[1] = initial[1] + b;
+        result[2] = initial[2] + c;
+        result[3] = initial[3] + d;
+        result[4] = initial[4] + e;
+        result[5] = initial[5] + f;
+        result[6] = initial[6] + g;
+        result[7] = initial[7] + h;
+        return result;
+      }
+
+      fn doubleSha256Header(nonce: u32) -> array<u32, 8> {
+        let initial = array<u32, 8>(
+          0x6a09e667u, 0xbb67ae85u, 0x3c6ef372u, 0xa54ff53au,
+          0x510e527fu, 0x9b05688cu, 0x1f83d9abu, 0x5be0cd19u
+        );
+        let firstBlock = array<u32, 16>(
+          0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
+          0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u
+        );
+        let firstState = compress(firstBlock, initial);
+
+        var secondBlock = array<u32, 16>(
+          0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
+          0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u
+        );
+        secondBlock[3] = ((nonce & 0x000000ffu) << 24u)
+          | ((nonce & 0x0000ff00u) << 8u)
+          | ((nonce & 0x00ff0000u) >> 8u)
+          | ((nonce & 0xff000000u) >> 24u);
+        secondBlock[4] = 0x80000000u;
+        secondBlock[15] = 640u;
+        let firstHash = compress(secondBlock, firstState);
+
+        var hashBlock = array<u32, 16>(
+          firstHash[0], firstHash[1], firstHash[2], firstHash[3],
+          firstHash[4], firstHash[5], firstHash[6], firstHash[7],
+          0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u
+        );
+        hashBlock[8] = 0x80000000u;
+        hashBlock[15] = 256u;
+        let finalHash = compress(hashBlock, initial);
+        return finalHash;
+      }
+
+      @compute @workgroup_size(64)
+      fn main(@builtin(global_invocation_id) invocation: vec3<u32>) {
+        let hash = doubleSha256Header(params.nonceBase + invocation.x);
+        let outputOffset = invocation.x * 8u;
+        for (var index = 0u; index < 8u; index += 1u) {
+          output.values[outputOffset + index] = hash[index];
+        }
+      }
+    `;
+
+    async function runGpuHashBenchmark(durationMs, onReady, onProgress) {
+      if (!globalThis.isSecureContext) {
+        throw new Error("WebGPU requires a secure context. Open this file in a supported browser or serve it over HTTPS/localhost.");
+      }
+      if (!navigator.gpu) {
+        throw new Error("WebGPU is unavailable in this browser or device. CPU benchmarking remains available.");
+      }
+      if (!globalThis.crypto?.subtle) {
+        throw new Error("Web Crypto is required to validate the GPU shader before benchmarking.");
+      }
+
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) {
+        throw new Error("No WebGPU adapter is available. Update the browser and graphics drivers, or use CPU mode.");
+      }
+
+      const device = await adapter.requestDevice();
+      const batchSize = 1_024;
+      const resources = [];
+      try {
+        const shader = device.createShaderModule({ code: gpuShaderSource });
+        const compilation = await shader.getCompilationInfo();
+        const shaderErrors = compilation.messages
+          .filter((message) => message.type === "error")
+          .map((message) => message.message);
+        if (shaderErrors.length > 0) {
+          throw new Error(`WebGPU shader compilation failed: ${shaderErrors.join(" ")}`);
+        }
+
+        const pipeline = device.createComputePipeline({
+          layout: "auto",
+          compute: { module: shader, entryPoint: "main" }
+        });
+        const paramsBuffer = device.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
+        const outputBuffer = device.createBuffer({
+          size: batchSize * 8 * Uint32Array.BYTES_PER_ELEMENT,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
+        });
+        const readbackBuffer = device.createBuffer({
+          size: 8 * Uint32Array.BYTES_PER_ELEMENT,
+          usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST
+        });
+        resources.push(paramsBuffer, outputBuffer, readbackBuffer);
+
+        const bindGroup = device.createBindGroup({
+          layout: pipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: paramsBuffer } },
+            { binding: 1, resource: { buffer: outputBuffer } }
+          ]
+        });
+
+        const encodeBatch = (nonceBase, verifyOutput = false) => {
+          device.queue.writeBuffer(paramsBuffer, 0, new Uint32Array([nonceBase, 0, 0, 0]));
+          const encoder = device.createCommandEncoder();
+          const pass = encoder.beginComputePass();
+          pass.setPipeline(pipeline);
+          pass.setBindGroup(0, bindGroup);
+          pass.dispatchWorkgroups(batchSize / 64);
+          pass.end();
+          if (verifyOutput) {
+            encoder.copyBufferToBuffer(outputBuffer, 0, readbackBuffer, 0, 8 * Uint32Array.BYTES_PER_ELEMENT);
+          }
+          device.queue.submit([encoder.finish()]);
+        };
+
+        encodeBatch(0, true);
+        await readbackBuffer.mapAsync(GPUMapMode.READ);
+        const mappedHash = new DataView(readbackBuffer.getMappedRange());
+        const gpuHash = Array.from({ length: 8 }, (_, index) =>
+          mappedHash.getUint32(index * Uint32Array.BYTES_PER_ELEMENT, true));
+        readbackBuffer.unmap();
+
+        const validationHeader = new Uint8Array(80);
+        const firstDigest = await crypto.subtle.digest("SHA-256", validationHeader);
+        const expectedDigest = await crypto.subtle.digest("SHA-256", firstDigest);
+        const expectedHash = new DataView(expectedDigest);
+        const hashesMatch = Array.from({ length: 8 }, (_, index) =>
+          gpuHash[index]
+            === expectedHash.getUint32(index * Uint32Array.BYTES_PER_ELEMENT, false))
+          .every(Boolean);
+        if (!hashesMatch) {
+          throw new Error("GPU self-test failed: WebGPU SHA-256 output did not match Web Crypto. No score was recorded.");
+        }
+
+        onReady();
+        let hashes = 0;
+        let nonceBase = batchSize;
+        const startedAt = performance.now();
+        let lastReportedAt = startedAt;
+        while (!stoppedByUser && performance.now() - startedAt < durationMs) {
+          encodeBatch(nonceBase);
+          await device.queue.onSubmittedWorkDone();
+          hashes += batchSize;
+          nonceBase = (nonceBase + batchSize) >>> 0;
+
+          const now = performance.now();
+          if (now - lastReportedAt >= 250) {
+            onProgress(hashes, now - startedAt);
+            lastReportedAt = now;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+
+        onProgress(hashes, performance.now() - startedAt);
+      } finally {
+        for (const resource of resources) {
+          resource.destroy();
+        }
+        device.destroy();
+      }
+    }
 
     const benchmarkSelect = document.querySelector("#benchmark-type");
     const durationSelect = document.querySelector("#duration");
@@ -1078,8 +1339,9 @@
     let displayTimer;
 
     function updateBenchmarkControls() {
-      const memoryMode = selectedBenchmarkKind().startsWith("memory-");
-      threadSelect.disabled = memoryMode || running;
+      const kind = selectedBenchmarkKind();
+      const memoryMode = kind.startsWith("memory-");
+      threadSelect.disabled = memoryMode || kind === "gpu" || running;
       if (!running) {
         memoryBandwidthWorkingSetInput.disabled = !appSettings.customizationUnlocked;
         memoryLatencyWorkingSetInput.disabled = !appSettings.customizationUnlocked;
@@ -1509,7 +1771,7 @@
             ? `${latest.workingSetMiB} MiB working set`
             : backend;
         const summary = [
-          "Bitcoin Hashrate Benchmark",
+          "HashBench",
           `${benchmarkType.toUpperCase()} · ${backend} · ${configuration}`,
           `${formatMetric(metric.score, metric.scoreUnit)} · ${latest.hashes.toLocaleString()} ${metric.workUnit}`,
           `${latest.elapsedSeconds.toFixed(1)} seconds · ${new Date(latest.completedAt).toLocaleString()}`,
@@ -1537,7 +1799,8 @@
       const seconds = elapsedMs / 1000;
       const kind = selectedBenchmarkKind();
       const memoryMode = kind.startsWith("memory-");
-      const perThreadRateValue = seconds > 0 && !memoryMode
+      const gpuMode = kind === "gpu";
+      const perThreadRateValue = seconds > 0 && !memoryMode && !gpuMode
         ? totalWork / seconds / activeWorkerCount()
         : 0;
       const workPerSecond = seconds > 0 ? totalWork / seconds : 0;
@@ -1548,7 +1811,7 @@
       workLabel.textContent = kind === "memory-bandwidth"
         ? "BYTES READ + WRITTEN"
         : kind === "memory-latency" ? "MEMORY ACCESSES" : "TOTAL HASHES";
-      perThreadMetric.hidden = memoryMode;
+      perThreadMetric.hidden = memoryMode || gpuMode;
       workValue.textContent = totalWork.toLocaleString();
       elapsed.textContent = `${seconds.toFixed(1)} s`;
       rate.textContent = kind === "memory-bandwidth"
@@ -1586,8 +1849,9 @@
 
       const kind = selectedBenchmarkKind();
       const memoryMode = kind.startsWith("memory-");
+      const gpuMode = kind === "gpu";
       const infiniteRun = durationSelect.value === "infinite";
-      const count = memoryMode ? 1 : activeWorkerCount();
+      const count = memoryMode || gpuMode ? 1 : activeWorkerCount();
       const durationSeconds = activeDurationSeconds();
       const workingSetMiB = Number(kind === "memory-latency"
         ? memoryLatencyWorkingSetInput.value
@@ -1596,10 +1860,15 @@
         status.textContent = "Unlock developer settings to use browser memory tests.";
         return;
       }
-      if ((kind === "cpu" && !globalThis.crypto?.subtle) || typeof Worker === "undefined") {
-        status.textContent = kind === "cpu"
-          ? "This browser does not support the required Web Crypto or Worker APIs."
+      if ((!gpuMode && typeof Worker === "undefined")
+        || (kind === "cpu" && !globalThis.crypto?.subtle)) {
+        status.textContent = kind === "cpu" && !globalThis.crypto?.subtle
+          ? "This browser does not support the required Web Crypto API."
           : "This browser does not support Web Workers.";
+        return;
+      }
+      if (gpuMode && (!globalThis.isSecureContext || !navigator.gpu)) {
+        status.textContent = "WebGPU is unavailable here. Open HashBench in a WebGPU-capable browser over HTTPS or localhost, or choose CPU mode.";
         return;
       }
       if ((!memoryMode && (!Number.isInteger(count) || count < 1 || count > 64))
@@ -1638,7 +1907,9 @@
       customWorkersInput.disabled = true;
       memoryBandwidthWorkingSetInput.disabled = true;
       memoryLatencyWorkingSetInput.disabled = true;
-      const benchmarkName = kind === "memory-bandwidth"
+      const benchmarkName = gpuMode
+        ? "experimental WebGPU SHA-256 double-hash benchmark"
+        : kind === "memory-bandwidth"
         ? `browser memory bandwidth using two ${workingSetMiB} MiB buffers`
         : kind === "memory-latency"
           ? `browser memory latency using a ${workingSetMiB} MiB chain and setup array`
@@ -1648,7 +1919,7 @@
         : infiniteRun
           ? `Running ${benchmarkName}; stop when ready.`
           : `Running ${benchmarkName}...`;
-      const workerUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
+      const workerUrl = gpuMode ? null : URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
       const durationMs = infiniteRun ? Number.POSITIVE_INFINITY : durationSeconds * 1000;
       startedAt = performance.now();
       let memoryReady = false;
@@ -1660,6 +1931,25 @@
 
       try {
         await new Promise((resolve, reject) => {
+          if (gpuMode) {
+            runGpuHashBenchmark(
+              durationMs,
+              () => {
+                startedAt = performance.now();
+                status.textContent = infiniteRun
+                  ? `Running ${benchmarkName}; stop when ready.`
+                  : `Running ${benchmarkName}...`;
+                updateDisplay(0);
+              },
+              (hashes, elapsedMs) => {
+                workerWork[0] = hashes;
+                workerElapsedMs[0] = elapsedMs;
+                updateDisplay(elapsedMs);
+              }
+            ).then(resolve, reject);
+            return;
+          }
+
           try {
             workers = [];
             for (let id = 0; id < count; id++) {
@@ -1698,11 +1988,13 @@
             workers[id].postMessage({ type: "start", id, durationMs, kind, workingSetMiB });
           }
         });
-        completedElapsedMs = memoryMode ? workerElapsedMs[0] : performance.now() - startedAt;
+        completedElapsedMs = memoryMode || gpuMode ? workerElapsedMs[0] : performance.now() - startedAt;
         updateDisplay(completedElapsedMs);
 
-        const benchmarkType = memoryMode ? "memory" : "cpu";
-        const backend = kind === "memory-bandwidth"
+        const benchmarkType = memoryMode ? "memory" : gpuMode ? "gpu" : "cpu";
+        const backend = gpuMode
+          ? "webgpu"
+          : kind === "memory-bandwidth"
           ? "browser-memory-bandwidth"
           : kind === "memory-latency" ? "browser-memory-latency" : "browser-webcrypto";
         const completedRun = {
@@ -1717,18 +2009,21 @@
         const hasResult = completedRun.elapsedSeconds > 0 && completedRun.hashes > 0;
         const isPersonalBest = hasResult && saveHistory(completedRun);
         const runCanBeSubmitted = completedRun.elapsedSeconds >= 1 && completedRun.elapsedSeconds <= 604_800;
-        latestRun = benchmarkType === "cpu" && (!stoppedByUser || infiniteRun) && runCanBeSubmitted
+        latestRun = ["cpu", "gpu"].includes(benchmarkType)
+            && (!stoppedByUser || infiniteRun) && runCanBeSubmitted
           ? completedRun
           : null;
         submitResultButton.disabled = !latestRun;
-        if (!hasResult && memoryMode) {
-          status.textContent = "Memory test stopped during setup; no result was saved.";
+        if (!hasResult) {
+          status.textContent = `${gpuMode ? "GPU" : memoryMode ? "Memory" : "CPU"} test stopped before producing a result; nothing was saved.`;
         } else if (memoryMode) {
           status.textContent = stoppedByUser ? "Memory test stopped and saved locally." : "Memory test complete; saved locally.";
+        } else if (gpuMode) {
+          status.textContent = stoppedByUser ? "GPU benchmark stopped and saved locally." : "GPU benchmark complete; saved locally.";
         } else {
           status.textContent = stoppedByUser ? "Benchmark stopped and saved." : "Benchmark complete.";
         }
-        if (!memoryMode && (!stoppedByUser || infiniteRun) && !runCanBeSubmitted) {
+        if (hasResult && !memoryMode && (!stoppedByUser || infiniteRun) && !runCanBeSubmitted) {
           status.textContent = "Run saved locally; public submissions support runs from 1 second to 7 days.";
         }
         if (isPersonalBest) {
@@ -1739,13 +2034,14 @@
         status.textContent = `Benchmark failed: ${error instanceof Error ? error.message : String(error)}`;
       } finally {
         clearInterval(displayTimer);
-        URL.revokeObjectURL(workerUrl);
+        if (workerUrl) URL.revokeObjectURL(workerUrl);
         stopWorkers();
         running = false;
         startButton.textContent = "Start benchmark";
         startButton.classList.remove("is-running");
         durationSelect.disabled = false;
-        threadSelect.disabled = selectedBenchmarkKind().startsWith("memory-");
+        threadSelect.disabled = selectedBenchmarkKind().startsWith("memory-")
+          || selectedBenchmarkKind() === "gpu";
         benchmarkSelect.disabled = false;
         customWorkersInput.disabled = false;
         memoryBandwidthWorkingSetInput.disabled = !appSettings.customizationUnlocked;

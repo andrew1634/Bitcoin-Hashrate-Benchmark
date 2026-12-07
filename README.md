@@ -1,6 +1,6 @@
 # Bitcoin Hashrate Benchmark
 
-**Browser and Windows desktop v1.1.0**
+**HashBench browser app and Windows desktop v1.1.0**
 
 > **DEVICE SAFETY:** Long-running tests can create sustained device load and heat; stop if your device gets hot or sluggish. Windows GPU benchmarking is experimental. All public scores are unverified.
 
@@ -10,9 +10,9 @@
 >
 > **AI coding support:** Copilot Fusion
 
-A local benchmark for comparing how devices perform SHA-256 double hashing. The Windows desktop app and standalone browser version are for learning and performance testing only. The Windows app can be published for x64 and ARM64; the browser version can run on compatible Windows, Android, and iOS browsers, including on ARM32 and ARM64 devices.
+A local benchmark for comparing how devices perform SHA-256 double hashing. The Windows desktop app and standalone HashBench browser version are for learning and performance testing only. The Windows app can be published for x64 and ARM64; the browser version can run on compatible Windows, Android, and iOS browsers, including on ARM32 and ARM64 devices.
 
-Version 1.1.0 is a stable release. Runs can continue until stopped manually. Use logical processors reported by the operating system or browser; Hyper-Threading is available only when the device and platform expose it. The Windows CPU benchmark initializes its input header consistently and checks for cancellation in small batches to reduce loop overhead while keeping stop requests responsive. Recent runs mark personal bests among matching saved configurations and can be copied as a local summary without publishing them. Both apps include timed RAM bandwidth and memory-latency tests; browser memory tests require developer unlock. Memory results stay local and do not appear on the CPU/GPU leaderboard.
+Version 1.1.0 is a stable release. The browser app provides CPU benchmarking and optional experimental WebGPU double-SHA256 benchmarking; GPU shader output is checked against Web Crypto before a score is recorded. CPU and GPU runs can continue until stopped manually. Use logical processors reported by the operating system or browser; Hyper-Threading is available only when the device and platform expose it. The Windows CPU benchmark initializes its input header consistently and checks for cancellation in small batches to reduce loop overhead while keeping stop requests responsive. Recent runs mark personal bests among matching saved configurations and can be copied as a local summary without publishing them. Both apps include timed RAM bandwidth and memory-latency tests; browser memory tests require developer unlock. Memory results stay local and do not appear on the CPU/GPU leaderboard.
 
 ## What this measures
 
@@ -20,7 +20,7 @@ Both versions repeatedly hash a synthetic 80-byte header with SHA-256 twice, sim
 
 ## Run in a browser
 
-Open [ChromebookHashrateBenchmark/index.html](./ChromebookHashrateBenchmark/index.html) in a recent browser that supports Web Crypto and Web Workers, such as Chrome on Windows or Android, or Safari on iOS. The browser CPU benchmark is architecture-independent and can run on ARM32 and ARM64 devices. It offers up to 64 workers based on the browser-reported logical processor count and the same standard durations as Windows. Developer-unlocked browser memory bandwidth and randomized latency tests are experimental, use browser-specific implementations, and stay local. The last 10 runs are saved in the browser; use **Export CSV** to download them or **Clear history** to remove them. Recent scores compare only when benchmark, backend, worker count (for CPU), and working set (for memory) match. Click the app title to open developer settings; the server validates the code, and the unlock lasts only for the current visit. A page opened as a local file can use the public leaderboard too; it connects to the hosted Worker API over HTTPS. The page can still display CPU or Windows GPU leaderboard results.
+Open [HashBench](./ChromebookHashrateBenchmark/index.html) in a recent browser. CPU mode uses Web Crypto and Web Workers; it is architecture-independent and can run on ARM32 and ARM64 devices with up to 64 workers. Experimental GPU mode uses WebGPU and requires a compatible browser/device in a secure context (HTTPS or localhost). It performs a synthetic Bitcoin-style hash workload only; it does not mine or connect to a network. The browser offers the same standard durations as Windows. Developer-unlocked browser memory bandwidth and randomized latency tests are experimental, use browser-specific implementations, and stay local. The last 10 runs are saved in the browser; use **Export CSV** to download them or **Clear history** to remove them. Recent scores compare only when benchmark, backend, worker count (for CPU), and working set (for memory) match. Click the app title to open developer settings; the server validates the code, and the unlock lasts only for the current visit. A page opened as a local file can use the public leaderboard too; it connects to the hosted Worker API over HTTPS. The page can display CPU and GPU leaderboard results.
 
 Both apps include a developer-settings unlock. Since v1.0.8, the code is checked with the HTTPS Worker endpoint; it is not saved locally or included in the shipped app. Unlocked controls include appearance, accent color, font size, custom run duration, custom CPU worker count, and separate browser bandwidth/latency working sets. The pay-or-ask request is informational, not payment verification; the app does not process payments. Earlier releases, including 1.0.7, already exposed their client-side code and cannot be made secret retroactively.
 
@@ -47,7 +47,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release notes.
 
 ## Compare results carefully
 
-The browser version uses Web Crypto and browser workers for CPU benchmarking only. The Windows CPU version uses .NET and the operating system's SHA-256 implementation; its optional GPU mode requires a hardware-accelerated Direct3D 12 adapter. CPU and GPU rankings are separate, and results from different backends are not directly comparable. Power mode, temperature, browser tabs, and other activity affect results. Use devices only with permission, and stop if they become too warm or sluggish.
+The browser CPU version uses Web Crypto and browser workers; its optional GPU mode uses WebGPU. The Windows CPU version uses .NET and the operating system's SHA-256 implementation; its optional GPU mode requires a hardware-accelerated Direct3D 12 adapter. CPU and GPU rankings are separate, and results from different backends are not directly comparable. Power mode, temperature, browser tabs, and other activity affect results. Use devices only with permission, and stop if they become too warm or sluggish.
 
 ## Run the desktop app on Windows
 
